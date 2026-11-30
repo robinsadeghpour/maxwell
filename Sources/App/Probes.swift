@@ -62,6 +62,7 @@ final class AgentsProbe {
     static func snapshot(_ account: Account) -> AgentsSnapshot? {
         let at = Date()
         guard var snap = ClaudeCLI.agents(account).flatMap({ EventParser.parseAgents($0, accountId: account.id, at: at) }) else { return nil }
+        var printRuns = Set<SessionID>()
         for i in snap.entries.indices {
             let e = snap.entries[i]
             // The listing folds "shell" into "busy" and drops when the status changed; the
@@ -72,6 +73,7 @@ final class AgentsProbe {
                 let file = account.configDir.appendingPathComponent("sessions/\(pid).json")
                 let data = FileManager.default.contents(atPath: file.path)
                 snap.entries[i].nameIsYours = data.flatMap { EventParser.parseNameIsYours($0, sessionId: e.sessionId) }
+                if let data, EventParser.parseIsPrintRun(data, sessionId: e.sessionId) { printRuns.insert(e.sessionId); continue }
                 if let data, let own = EventParser.parsePidFile(data, sessionId: e.sessionId) {
                     snap.entries[i].status = own.status
                     snap.entries[i].statusAt = own.at
@@ -109,6 +111,8 @@ final class AgentsProbe {
             }
         }
         Transcripts.TaskScans.shared.save()
+        // `claude -p` runs list as sessions; nobody can answer one, so they stay out.
+        snap.entries.removeAll { printRuns.contains($0.sessionId) }
         return snap
     }
 

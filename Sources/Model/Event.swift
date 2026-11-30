@@ -239,6 +239,14 @@ enum EventParser {
         return (status, at)
     }
 
+    /// Whether one sessions/<pid>.json is a `claude -p` run (`entrypoint` "sdk-cli", 2.1.332), if it runs
+    /// `sessionId`. `claude agents --json` lists those as interactive sessions, but they are a program's
+    /// one-off calls (an eval script fires dozens at once): nobody can answer, resume or move one.
+    static func parseIsPrintRun(_ data: Data, sessionId: SessionID) -> Bool {
+        guard let p = try? JSONSerialization.jsonObject(with: data) as? [String: Any], p["sessionId"] as? String == sessionId else { return false }
+        return p["entrypoint"] as? String == "sdk-cli"
+    }
+
     /// Whether one sessions/<pid>.json says you named the session (`/rename`, `claude --name`), if it
     /// runs `sessionId`. Other sources ("derived", "peer") are names Claude Code or a launcher made up.
     static func parseNameIsYours(_ data: Data, sessionId: SessionID) -> Bool? {
