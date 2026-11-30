@@ -5,6 +5,17 @@ import { k } from "./build-helpers.mjs";
 
 export default [
   {
+    slug: "2026-11-30-print-runs",
+    date: "2026-11-30",
+    versions: "0.1.85",
+    title: "Scripted claude -p calls stay out of the list",
+    figure: "",
+    body: "",
+    fixes: [
+      "Fixed one-off claude -p calls, like a script that runs dozens at once, showing up as working sessions in the list. Maxwell now lists only sessions someone can open and answer",
+    ],
+  },
+  {
     slug: "2026-11-27-one-row-of-tabs",
     date: "2026-11-27",
     versions: "0.1.84",

@@ -445,6 +445,11 @@ do {
     check(EventParser.parseNameIsYours(Data(peerPid.utf8), sessionId: "s") == false, "pid file: a launcher's name is not yours")
     check(EventParser.parseNameIsYours(Data(userPid.utf8), sessionId: "other") == nil && EventParser.parseNameIsYours(Data(#"{"sessionId":"s"}"#.utf8), sessionId: "s") == nil,
           "pid file: another session's, or no nameSource, says nothing")
+    let printPid = #"{"sessionId":"s","kind":"interactive","entrypoint":"sdk-cli","status":"busy"}"#
+    check(EventParser.parseIsPrintRun(Data(printPid.utf8), sessionId: "s"), "pid file: a claude -p run is not a session to list")
+    check(!EventParser.parseIsPrintRun(Data(#"{"sessionId":"s","kind":"interactive","entrypoint":"cli"}"#.utf8), sessionId: "s")
+          && !EventParser.parseIsPrintRun(Data(printPid.utf8), sessionId: "other") && !EventParser.parseIsPrintRun(Data(userPid.utf8), sessionId: "s"),
+          "pid file: a terminal session, another session's file, or no entrypoint is listed")
     st = reduce(AppState(accounts: accounts), prompt("fix ACM-56 in the billing page", title: "Billing Page ACM-56", at: 0))
     check(!st.sessions["n1"]!.weakTitle, "Claude's own title is kept")
     check(Titles.isSlug("mx-slack") && !Titles.isSlug("Find File Tree Panel"), "a lowercase slug is a generated name")
