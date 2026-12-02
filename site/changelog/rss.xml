@@ -6,6 +6,13 @@
 <atom:link href="https://www.runmaxwell.com/changelog/rss.xml" rel="self" type="application/rss+xml"/>
 <description>New features, fixes and improvements in Maxwell.</description>
 <item>
+<title>Resume works after /resume, and tabs stay open</title>
+<link>https://www.runmaxwell.com/changelog/2026-12-02-resume-and-tabs</link>
+<guid>https://www.runmaxwell.com/changelog/2026-12-02-resume-and-tabs</guid>
+<pubDate>Wed, 02 Dec 2026 12:00:00 GMT</pubDate>
+<description>&lt;h4&gt;Fixes and improvements&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;Fixed a session showing &quot;not running&quot; while it ran, after /resume picked its conversation up in another background session. Resume did nothing there, because it attached to the old, stopped copy. Maxwell now follows the copy that runs&lt;/li&gt;&lt;li&gt;Session tabs no longer close by themselves once nine are open. They stay until you close them, and the ones that don't fit wait in ⌄&lt;/li&gt;&lt;/ul&gt;</description>
+</item>
+<item>
 <title>Scripted claude -p calls stay out of the list</title>
 <link>https://www.runmaxwell.com/changelog/2026-11-30-print-runs</link>
 <guid>https://www.runmaxwell.com/changelog/2026-11-30-print-runs</guid>

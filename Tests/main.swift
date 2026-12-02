@@ -148,6 +148,19 @@ let parkedAfterRestart = reduce(hooksOnly, .agents(allSnap!))
 check(parkedAfterRestart.sessions["t2-0000"]?.reach == .background(shortId: "ab12cd34") && parkedAfterRestart.sessions["t2-0000"]?.parkedAt != nil
       && parkedAfterRestart.sessions["t2-0000"]?.phase == .needsYou("Want me to ship it?"), "a stopped session known from hooks is parked and can be resumed")
 
+// `/resume` in another background session: the conversation runs in a new job while its old record
+// stays listed as done, both under one session id (2.1.332). It runs; Resume must attach the new job.
+let doneRecord = #"{"id":"aa11bb22","cwd":"/tmp/x","kind":"background","startedAt":1795950304612,"sessionId":"t6-0000","name":"mx-t6","state":"done"}"#
+let runningJob = #"{"id":"cc33dd44","pid":5151,"status":"idle","cwd":"/tmp/x","kind":"background","startedAt":1796214904641,"sessionId":"t6-0000","name":"mx-t6","state":"done"}"#
+for listing in ["[\(doneRecord),\(runningJob)]", "[\(runningJob),\(doneRecord)]"] {
+    let snap = EventParser.parseAgents(Data(listing.utf8), accountId: "work", at: t0.addingTimeInterval(120))!
+    check(snap.stopped.isEmpty && snap.entries.count == 1 && snap.entries.first?.reach == .background(shortId: "cc33dd44"),
+          "a conversation listed both stopped and running: the running job wins, in either order")
+    let st = reduce(reduce(AppState(accounts: accounts), hook(.stopped(lastMessage: "Want me to ship it?"), "t6-0000", at: 1)), .agents(snap))
+    check(st.sessions["t6-0000"]?.parkedAt == nil && st.sessions["t6-0000"]?.reach == .background(shortId: "cc33dd44"),
+          "so it is not shown as not running, and Resume attaches the job that has it")
+}
+
 // Terminals off screen are let go, so Claude Code can stop sessions that idle.
 let shownAt = ["a": t0, "b": t0.addingTimeInterval(-TerminalRelease.after), "c": t0.addingTimeInterval(60)]
 check(TerminalRelease.due(attached: ["a", "b", "c", "d"], lastShown: shownAt, onScreen: "b", now: t0.addingTimeInterval(TerminalRelease.after)) == ["a", "d"],

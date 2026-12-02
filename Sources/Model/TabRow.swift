@@ -1,10 +1,10 @@
 import Foundation
 
 /// The session and terminal tabs in the title bar. A tab stays where it opened, the way JetBrains
-/// and VS Code keep editor tabs: visiting one never moves it. The row also remembers the order you
-/// visited in, which decides what goes when it is full and what shows after you close the tab on show.
+/// and VS Code keep editor tabs: visiting one never moves it, and only closing one takes it away
+/// (tabs past the title bar's room wait in its ⌄). The row also remembers the order you visited in,
+/// which decides what shows after you close the tab on show.
 struct TabRow: Equatable {
-    static let cap = 8
     /// Left to right, as shown.
     private(set) var order: [SessionID] = []
     /// The same tabs, most recently visited first.
@@ -12,8 +12,7 @@ struct TabRow: Equatable {
 
     func contains(_ id: SessionID) -> Bool { order.contains(id) }
 
-    /// `id` comes on show. A new tab opens right after the one on show (`current`), or at the end;
-    /// a full row drops the tab visited longest ago.
+    /// `id` comes on show. A new tab opens right after the one on show (`current`), or at the end.
     mutating func visit(_ id: SessionID, from current: SessionID?) {
         if !order.contains(id) {
             let at = current.flatMap { order.firstIndex(of: $0) }.map { $0 + 1 } ?? order.count
@@ -21,7 +20,6 @@ struct TabRow: Equatable {
         }
         recent.removeAll { $0 == id }
         recent.insert(id, at: 0)
-        while order.count > Self.cap, let oldest = recent.last(where: { $0 != id }) { close(oldest) }
     }
 
     /// A terminal that started `claude` becomes that session's tab, in the same place, and back

@@ -216,7 +216,25 @@ enum EventParser {
             return .init(sessionId: sid, name: a["name"] as? String ?? String(sid.prefix(8)), cwd: cwd,
                          startedAt: started, reach: reach, status: status, pid: (a["pid"] as? NSNumber)?.intValue)
         }
-        return AgentsSnapshot(at: at, accountId: accountId, entries: entries, stopped: stopped)
+        // `/resume` inside a background session (or `claude --resume` in a terminal) runs a conversation
+        // in a new process while its old record stays listed as stopped, under the same session id
+        // (2.1.332). The conversation runs: the process that has it wins, so Maxwell neither shows it
+        // parked nor attaches to the stopped record. Of two that run it, the newest.
+        func runs(_ e: AgentsSnapshot.Entry) -> Bool {
+            if case .background = e.reach { return e.pid != nil }
+            return true
+        }
+        func rank(_ e: AgentsSnapshot.Entry) -> (Int, Date) { (runs(e) ? 1 : 0, e.startedAt) }
+        var kept: [AgentsSnapshot.Entry] = []
+        for e in entries {
+            if let i = kept.firstIndex(where: { $0.sessionId == e.sessionId }) {
+                if rank(e) > rank(kept[i]) { kept[i] = e }
+            } else {
+                kept.append(e)
+            }
+            if runs(e) { stopped[e.sessionId] = nil }
+        }
+        return AgentsSnapshot(at: at, accountId: accountId, entries: kept, stopped: stopped)
     }
 
     /// Claude Code's process status. `claude agents --json` folds "shell" into "busy";
