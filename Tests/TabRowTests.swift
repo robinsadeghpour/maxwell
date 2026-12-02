@@ -14,14 +14,9 @@ func tabRowTests() {
     row.visit("e", from: nil)
     check(row.order.last == "e", "with nothing on show a new tab goes at the end")
 
-    var full = TabRow()
-    for (i, id) in ["1", "2", "3", "4", "5", "6", "7", "8"].enumerated() { full.visit(id, from: i == 0 ? nil : "\(i)") }
-    full.visit("1", from: "8")
-    full.visit("9", from: "1")
-    check(full.order.count == TabRow.cap && !full.contains("2") && full.contains("1") && full.order[1] == "9",
-          "a full row drops the tab visited longest ago, and the new one opens beside the current")
-    full.visit("10", from: "9")
-    check(!full.contains("3") && full.contains("9") && full.contains("10"), "never the tab just opened")
+    var many = TabRow()
+    for (i, id) in (1...12).map(String.init).enumerated() { many.visit(id, from: i == 0 ? nil : "\(i)") }
+    check(many.order == (1...12).map(String.init), "tabs never close by themselves: past the title bar's room they wait in ⌄")
 
     var hosted = TabRow()
     hosted.visit("a", from: nil)

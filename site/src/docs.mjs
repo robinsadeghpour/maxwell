@@ -236,7 +236,7 @@ project-logo = Acme ~/projects/acme/apps/web/app/icon.png</code></pre>
 <pre><code>keybind = cmd+j=toggle-bottom
 keybind = cmd+shift+j=next-needs-you</code></pre>
 <h2>Session tabs</h2>
-<p>The title bar has a tab for each session or terminal you opened, up to eight. A tab stays where it opened: a new one goes right after the tab on show, and going back to one never moves it. When the row is full, the tab you visited longest ago makes room. Close the tab on show and the one you visited before it comes back. In a narrow window, tabs that don't fit wait in ${k("⌄")} after the last one; it turns orange when one of them needs you.</p>
+<p>The title bar has a tab for each session or terminal you opened, and it stays until you close it. A tab stays where it opened: a new one goes right after the tab on show, and going back to one never moves it. Close the tab on show and the one you visited before it comes back. When the row runs out of room, tabs that don't fit wait in ${k("⌄")} after the last one; it turns orange when one of them needs you.</p>
 <h2>The middle pane</h2>
 <p>The middle is always the attached Claude session, in a Ghostty terminal. ${k("⌘ −")} and ${k("⌘ =")} change the terminal's text size without touching the rest of the window.</p>`,
   },

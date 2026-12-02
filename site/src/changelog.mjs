@@ -5,6 +5,18 @@ import { k } from "./build-helpers.mjs";
 
 export default [
   {
+    slug: "2026-12-02-resume-and-tabs",
+    date: "2026-12-02",
+    versions: "0.1.86",
+    title: "Resume works after /resume, and tabs stay open",
+    figure: "",
+    body: "",
+    fixes: [
+      "Fixed a session showing \"not running\" while it ran, after /resume picked its conversation up in another background session. Resume did nothing there, because it attached to the old, stopped copy. Maxwell now follows the copy that runs",
+      "Session tabs no longer close by themselves once nine are open. They stay until you close them, and the ones that don't fit wait in ⌄",
+    ],
+  },
+  {
     slug: "2026-11-30-print-runs",
     date: "2026-11-30",
     versions: "0.1.85",
