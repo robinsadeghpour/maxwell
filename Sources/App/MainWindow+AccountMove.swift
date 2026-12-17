@@ -51,9 +51,12 @@ extension MainWindowController {
         return sub
     }
 
-    func continueOn(_ sessions: [Session], account: Account, skipped: Int = 0) {
+    /// `why`: what the toasts say first when Maxwell moves it by itself. `finished` hears when every move landed.
+    func continueOn(_ sessions: [Session], account: Account, skipped: Int = 0, why: String? = nil,
+                    finished: ((_ moved: [Session], _ failed: [Store.MoveFailure]) -> Void)? = nil) {
         let one = sessions.count == 1 ? sessions.first : nil
-        toast(one.map { "Continuing “\($0.title)” on \(account.name)…" } ?? "Continuing \(sessions.count) sessions on \(account.name)…")
+        let lead = why.map { $0 + " " } ?? ""
+        toast(lead + (one.map { "Continuing “\($0.title)” on \(account.name)…" } ?? "Continuing \(sessions.count) sessions on \(account.name)…"))
         sessions.forEach { releaseTerminal($0.id) }
         render(store.state)
         store.continueOn(sessions, account: account, each: { [weak self] s, outcome in
@@ -62,7 +65,8 @@ extension MainWindowController {
         }) { [weak self] moved, failed in
             guard let self else { return }
             self.render(self.store.state)
-            self.toast(Self.outcome(moved: moved, failed: failed, skipped: skipped, account: account, from: { self.store.state.account($0)?.name ?? $0 }), failed: !failed.isEmpty)
+            self.toast(lead + Self.outcome(moved: moved, failed: failed, skipped: skipped, account: account, from: { self.store.state.account($0)?.name ?? $0 }), failed: !failed.isEmpty)
+            finished?(moved, failed)
         }
     }
 

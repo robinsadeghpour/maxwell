@@ -20,6 +20,7 @@ func reduce(into s: inout AppState, _ event: Event) {
         s.accounts[i].fiveHour = .newer(s.accounts[i].fiveHour, u.fiveHour)
         s.accounts[i].week = .newer(s.accounts[i].week, u.week)
         s.accounts[i].sampledAt = u.at
+        if let sid = u.sessionId, let cost = u.costUSD, s.accounts[i].paysByAPI { s.spend.add(cost, session: sid, account: acct, at: u.at) }
         if let sid = u.sessionId, let tokens = u.contextTokens, tokens > 0 { s.sessions[sid]?.contextTokens = tokens; s.sessions[sid]?.contextPercent = u.contextPercent }
         // A limit hit often lands before the sample that says when it resets.
         if let reset = s.accounts[i].limitResetsAt(now: u.at) {
@@ -96,6 +97,12 @@ func reduce(into s: inout AppState, _ event: Event) {
     case .pluginState(let plugin, let name, let down):
         s.pluginNames[plugin] = name
         s.pluginDown[plugin] = down
+
+    case .capped(let id, let acct, let until):
+        s.resting[acct] = max(s.resting[acct] ?? until, until)
+        guard s.sessions[id]?.accountId == acct else { return }
+        s.sessions[id]?.phase = .limited(until)
+        s.sessions[id]?.phaseSource = "Maxwell stopped it: API billing reached today's cap"
 
     case .pluginOff(let plugin):
         s.pluginNames[plugin] = nil
@@ -255,7 +262,22 @@ private func reduce(hook h: Hook, into s: inout AppState) {
     applyHook(h.kind, at: h.at, to: &session, reset: reset)
     // A listing that already saw this moment (its status changed with it) knows more than the hook.
     if session.phase != .ended, Live.covers(session, h.at) { Live.settle(&session, reset: reset) }
+    if case .stopFailed(_, let line) = h.kind, case .limited = session.phase { rest(acct, line: line, after: &session, at: h.at, in: &s) }
     s.sessions[h.sessionId] = session
+}
+
+/// The turn stopped at a usage limit: the account rests until the reset its limit line names (the
+/// account's own samples otherwise, else an hour), so no limited work is continued onto it meanwhile.
+/// The line is not kept as the session's last reply: after a move, the next listing would read it as a new limit.
+private func rest(_ acct: AccountID, line: String?, after session: inout Session, at: Date, in s: inout AppState) {
+    // A plain 429 leaves no limit line: one busy answer must not rest an account.
+    guard case .limited(let known) = session.phase,
+          LimitLine.isLimit(line) || session.stopFailure?.contains("usage_limit") == true else { return }
+    let named = line.flatMap { LimitLine.resetsAt($0, now: at) }
+    // The line names the limit this turn hit; the samples' latest reset may be another window's.
+    let until = named ?? known ?? at.addingTimeInterval(LimitFailover.unnamedRest)
+    if named != nil { session.phase = .limited(named) }
+    s.resting[acct] = max(s.resting[acct] ?? until, until)
 }
 
 /// Hooks are the fast edge between listings: each sets the phase it implies right away.
@@ -288,7 +310,7 @@ private func applyHook(_ kind: Hook.Kind, at: Date, to session: inout Session, r
             session.phase = .working
             session.phaseSource = "hook: turn ended, waiting for Claude Code to confirm"
         }
-    case .stopFailed(let error):
+    case .stopFailed(let error, _):
         session.stopFailure = error
         session.waitingOn = nil
         (session.phase, session.phaseSource) = Outcome.of(session, reset: reset, job: nil)
@@ -342,7 +364,7 @@ enum Reply: Equatable {
     static func classify(_ message: String) -> Reply {
         let message = Wrap.stripped(message)
         let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.hasPrefix("You've hit your") && trimmed.contains("limit") && trimmed.count < 200 { return .limitHit }
+        if LimitLine.isLimit(trimmed) { return .limitHit }
         let paragraphs = message.components(separatedBy: "\n\n")
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty && !isTrailer($0) }

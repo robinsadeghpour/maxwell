@@ -5,8 +5,9 @@
 //                              and on a prompt in a session that never got it (started
 //                              before the file existed), prints it once then.
 //   maxwell-hook --statusline  status-line tap: stdin is the status-line JSON;
-//                              keeps rate_limits and context_window, at most once
-//                              per 30 s per account.
+//                              keeps rate_limits, context_window and cost, at most
+//                              once per 30 s per account (per session on an
+//                              API-billed account, which reports no rate_limits).
 //
 // It runs inside every Claude Code session on every hook, so it must be fast and
 // must never fail the session: every path exits 0. Each line goes out in a single
@@ -200,15 +201,25 @@ int main(int argc, char **argv) {
     int len;
     if (statusline) {
         ensure_dir(dir);
-        if (!usage_due(dir, cdir_raw)) return 0;
-        const char *rl = 0, *cw = 0, *sid = 0;
-        size_t rll = 0, cwl = 0, sidl = 0;
-        if (!value_span(payload, "rate_limits", &rl, &rll)) return 0;
-        if (!value_span(payload, "context_window", &cw, &cwl)) { cw = "null"; cwl = 4; }
+        const char *rl = 0, *cw = 0, *sid = 0, *cost = 0;
+        size_t rll = 0, cwl = 0, sidl = 0, costl = 0;
+        int limits = value_span(payload, "rate_limits", &rl, &rll);
+        // An API-billed account has no rate_limits; its cost is what Maxwell counts against the daily cap.
+        int costs = value_span(payload, "cost", &cost, &costl);
+        if (!limits && !costs) return 0;
         if (!value_span(payload, "session_id", &sid, &sidl)) { sid = "null"; sidl = 4; }
+        // Limits are the account's, so one line per account will do; a cost is the session's own.
+        char key[1400];
+        if (limits) snprintf(key, sizeof key, "%s", cdir_raw);
+        else if (sidl > 2 && sid[0] == '"') snprintf(key, sizeof key, "%s_%.*s", cdir_raw, (int)(sidl - 2 < 80 ? sidl - 2 : 80), sid + 1);
+        else snprintf(key, sizeof key, "%s_session", cdir_raw);
+        if (!usage_due(dir, key)) return 0;
+        if (!limits) { rl = "null"; rll = 4; }
+        if (!costs) { cost = "null"; costl = 4; }
+        if (!value_span(payload, "context_window", &cw, &cwl)) { cw = "null"; cwl = 4; }
         len = snprintf(line, sizeof line,
-                       "{\"ts\":%lld,\"configDir\":\"%s\",\"usage\":{\"session_id\":%.*s,\"rate_limits\":%.*s,\"context_window\":%.*s}}\n",
-                       ms, cdir, (int)sidl, sid, (int)rll, rl, (int)cwl, cw);
+                       "{\"ts\":%lld,\"configDir\":\"%s\",\"usage\":{\"session_id\":%.*s,\"rate_limits\":%.*s,\"context_window\":%.*s,\"cost\":%.*s}}\n",
+                       ms, cdir, (int)sidl, sid, (int)rll, rl, (int)cwl, cw, (int)costl, cost);
     } else {
         len = snprintf(line, sizeof line, "{\"ts\":%lld,\"configDir\":\"%s\",\"pid\":%d,\"hook\":%s}\n", ms, cdir, session_pid(), payload);
     }

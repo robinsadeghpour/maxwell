@@ -31,6 +31,10 @@ voice-language = en-US        # the one language it hears: en-US | en-GB | de-DE
 crash-reports = on            # off: never send crash reports (runmaxwell.com/docs/privacy#crash-reports)
 phone-relay = wss://maxwell-relay.maxwell-relay.workers.dev   # the default; your own relay, or empty/off: no phone
 account = work ~/.claude      # <name> <CLAUDE_CONFIG_DIR>, one line per account
+auto-continue = off           # on: a background session at its usage limit continues by itself (below)
+auto-continue-skip = personal # an account auto-continue never moves work onto or off; one line each
+# api-account = api           # the account that bills the Anthropic API: the last rung, off until
+# api-daily-cap = 20          #   both are set; US dollars it may spend per local day
 project = Orbit ~/projects/orbit*     # <name> <path glob>; default: the git repo, worktrees included
 project-pin = Acme            # one line per project kept on the rail, in order; none = all
 project-logo-style = engraved # engraved | pixel | monogram
@@ -120,3 +124,25 @@ keeps no connection open, and removing the last phone closes it. `phone-relay =`
 `phone-relay = off` turns the phone off. A quiet test run uses only a relay its config names, so scripted
 runs never make rooms on the real relay. Changing it reconnects at once. The Mac's room id, its token and
 each phone's key live in the Keychain (service `Maxwell phone <bundle id>`, so Maxwell Dev has its own room).
+
+## Auto-continue
+
+With `auto-continue = on`, a background session whose turn stops at its account's usage limit (Claude
+Code's own "You've hit your … limit · resets …" line) continues by itself, the same way ⇧⌘M does: the
+same session and conversation, stopped on its account and resumed with "continue" on the account with
+the most room. That account rests until the reset the line names (an hour if it names none), so no
+other limited work is sent there meanwhile. When no account has room, the session waits and gets
+"continue" when its limit lifts, or moves as soon as another account frees up first. An account Maxwell
+has no usage reading for is never picked, and accounts in `auto-continue-skip` are left alone both ways.
+
+`api-account` and `api-daily-cap` add one last rung. Only when every other account is at its limit does
+limited work continue on the API account, and only until it has spent the cap today (by its sessions'
+own status lines). At the cap Maxwell stops the turns running there; they wait at that limit and go back
+to a subscription account as soon as one has room, or continue on the API after midnight. The API
+account is a config folder whose `settings.json` has an `apiKeyHelper` (or `ANTHROPIC_API_KEY` in its
+`env`) and no claude.ai login, listed with `account = api ~/.claude-api`. Set a spend limit on the key's
+workspace in the Anthropic Console too: Maxwell's cap counts what the status line reports, up to 30
+seconds late per session.
+
+Every move, wait and stop is one line in `~/.local/state/maxwell/continue.log`, and a toast says what
+happened. Sessions in a terminal are not moved: bring them into Maxwell first.

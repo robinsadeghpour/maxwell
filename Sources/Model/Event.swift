@@ -40,6 +40,9 @@ enum Event: Equatable {
     case pluginState(PluginID, name: String, down: String?)
     /// A plugin was turned off or removed: its notes and checks go with it.
     case pluginOff(PluginID)
+    /// Maxwell stopped a session on the API account: today's spend reached `api-daily-cap`. It waits
+    /// at that limit until `until` (local midnight) or until an account has room (`LimitFailover`).
+    case capped(SessionID, AccountID, until: Date)
 }
 
 struct Hook: Equatable {
@@ -56,7 +59,8 @@ struct Hook: Equatable {
         case sessionStart(source: String)
         case promptSubmitted(prompt: String, title: String?)
         case stopped(lastMessage: String?)
-        case stopFailed(error: String)
+        /// `message`: the reply the failure left, Claude Code's limit line on a usage limit.
+        case stopFailed(error: String, message: String? = nil)
         case notification(type: String, message: String)
         case sessionEnd(reason: String)
     }
@@ -71,6 +75,8 @@ struct UsageSample: Equatable {
     var contextTokens: Int?
     /// How full the session's context window is, 0–100, as the status line reports it.
     var contextPercent: Int? = nil
+    /// What the session has cost so far by its own status line (`cost.total_cost_usd`): billed on an API account.
+    var costUSD: Double? = nil
 }
 
 /// One `claude agents --json` listing for one account: the live sessions right now.
@@ -166,7 +172,9 @@ enum EventParser {
         case "UserPromptSubmit":
             kind = .promptSubmitted(prompt: String((h["prompt"] as? String ?? "").prefix(400)), title: h["session_title"] as? String)
         case "Stop": kind = .stopped(lastMessage: (h["last_assistant_message"] as? String).map { String($0.suffix(2000)) })
-        case "StopFailure": kind = .stopFailed(error: h["error"] as? String ?? h["error_type"] as? String ?? "unknown")
+        case "StopFailure":
+            kind = .stopFailed(error: h["error"] as? String ?? h["error_type"] as? String ?? "unknown",
+                               message: (h["last_assistant_message"] as? String).map { String($0.suffix(2000)) })
         case "Notification":
             kind = .notification(type: h["notification_type"] as? String ?? "", message: h["message"] as? String ?? "")
         case "SessionEnd": kind = .sessionEnd(reason: h["reason"] as? String ?? "")
@@ -187,7 +195,8 @@ enum EventParser {
         let tokens = (ctx?["total_input_tokens"] as? NSNumber)?.intValue
         return UsageSample(at: at, configDir: configDir, sessionId: u["session_id"] as? String,
                            fiveHour: window("five_hour"), week: window("seven_day"), contextTokens: tokens,
-                           contextPercent: (ctx?["used_percentage"] as? NSNumber)?.intValue)
+                           contextPercent: (ctx?["used_percentage"] as? NSNumber)?.intValue,
+                           costUSD: ((u["cost"] as? [String: Any])?["total_cost_usd"] as? NSNumber)?.doubleValue)
     }
 
     /// Parses `claude agents --json` output for one account.

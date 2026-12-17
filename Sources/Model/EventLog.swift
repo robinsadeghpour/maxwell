@@ -123,6 +123,10 @@ enum MaxwellRecord {
         return f
     }
 
+    static func capped(_ id: SessionID, account: AccountID, until: Date) -> [String: Any] {
+        ["type": "capped", "session": id, "account": account, "until": until.timeIntervalSince1970.rounded()]
+    }
+
     static func dismissed(_ id: SessionID, suggestion project: String) -> [String: Any] {
         ["type": "suggestion-dismissed", "session": id, "project": project]
     }
@@ -168,6 +172,9 @@ enum MaxwellRecord {
             guard let text = m["title"] as? String else { return nil }
             return .titled(sid, SessionTitle(text: text, byYou: m["by"] as? String == "you", replaced: m["replaced"] as? String))
         case "suggestion-dismissed": return (m["project"] as? String).map { .suggestionDismissed(sid, project: $0) }
+        case "capped":
+            guard let acct = m["account"] as? String, let until = (m["until"] as? NSNumber)?.doubleValue else { return nil }
+            return .capped(sid, acct, until: Date(timeIntervalSince1970: until))
         default: return nil
         }
     }
