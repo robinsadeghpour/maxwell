@@ -6,3 +6,4 @@ spike/build/
 site/.vercel
 docs/screenshots/
 .release.env
+.zig-cache/
