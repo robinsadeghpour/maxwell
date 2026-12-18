@@ -40,7 +40,10 @@ enum LimitFailover {
     static func step(for s: Session, in state: AppState, rules: FailoverRules, now: Date) -> FailoverStep? {
         guard rules.on, case .background = s.reach, !s.isCloud, s.movingTo == nil, !rules.skip.contains(s.accountId),
               case .limited(let reset) = s.phase, let own = state.account(s.accountId) else { return nil }
-        let ownLiftsAt = [reset, state.resting[own.id], own.limitResetsAt(now: now)].compactMap { $0 }.max()
+        // A rest that already ended says nothing about this limit: counting it would read a session that just
+        // landed here, its last reply still the old account's limit line, as a limit that lifted.
+        let rest = state.resting[own.id].flatMap { $0 > now ? $0 : nil }
+        let ownLiftsAt = [reset, rest, own.limitResetsAt(now: now)].compactMap { $0 }.max()
         // A limited reply with no limit behind it (a plain 429) isn't a reason to move.
         guard let lifts = ownLiftsAt else { return nil }
         if lifts <= now { return .waitForReset(now) }

@@ -57,6 +57,13 @@ func limitFailoverTests() {
         AgentsSnapshot.Entry(sessionId: sid, name: "mxtest-auto", cwd: "/tmp/acme", startedAt: now, reach: .background(shortId: "7a1e0c55"), status: .idle)])))
     check(landed.sessions[sid]?.phase != .limited(at(2026, 12, 17, 21, 50)) && LimitFailover.step(for: landed.sessions[sid]!, in: landed, rules: rules, now: now) == nil,
           "continued on work2 and listed there: no longer limited, nothing more to do (the limit line is not its last reply)")
+    var echo = reduce(st, .started(sid, "work2", name: "mxtest-auto", cwd: "/tmp/acme", shortId: "7a1e0c55", at: now))
+    echo.resting["work2"] = at(2026, 12, 17, 3)
+    var entry = AgentsSnapshot.Entry(sessionId: sid, name: "mxtest-auto", cwd: "/tmp/acme", startedAt: now, reach: .background(shortId: "7a1e0c55"), status: .idle)
+    entry.lastMessage = five
+    echo = reduce(echo, .agents(AgentsSnapshot(at: now.addingTimeInterval(5), accountId: "work2", entries: [entry])))
+    check(LimitFailover.step(for: echo.sessions[sid]!, in: echo, rules: rules, now: now) == nil,
+          "landed on work2 with the old limit line still its last reply and a rest there that ended this morning: nothing to do")
     var off = rules; off.on = false
     check(LimitFailover.step(for: st.sessions[sid]!, in: st, rules: off, now: now) == nil, "auto-continue off: nothing moves")
     var moving = st; moving.sessions[sid]?.movingTo = "work2"

@@ -42,7 +42,9 @@ final class AutoContinue {
         window.continueOn([s], account: account, why: why) { [weak self] moved, failed in
             guard let self else { return }
             self.moving = nil
-            if moved.isEmpty { self.held[s.id] = Date().addingTimeInterval(Self.retryAfter) }
+            // Left alone a while either way: after a failure so it isn't retried at once, after a move until
+            // the new account's listing has seen its first reply.
+            self.held[s.id] = Date().addingTimeInterval(Self.retryAfter)
             let reason = moved.isEmpty
                 ? failed.first.map { "failed: \($0.why)\($0.stillThere ? "" : "; stopped on \(from)")" } ?? "failed"
                 : "moved (\(self.limitText(s)))"

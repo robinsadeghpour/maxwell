@@ -7,11 +7,13 @@ export default [
   {
     slug: "2026-12-18-auto-continue",
     date: "2026-12-18",
-    versions: "0.1.87",
+    versions: "0.1.87 – 0.1.88",
     title: "Limited sessions continue on their own",
     figure: "",
     body: `Turn on <code>auto-continue</code> and a background session that hits its usage limit continues on the account with the most room by itself: the same session and conversation, sent "continue" there. The account it left rests until its reset. When no account has room, it waits and continues the moment one does. An optional last rung, <code>api-account</code> with <code>api-daily-cap</code>, continues on API billing only when every account is at its limit, and stops at the day's cap. Every move is one line in <code>continue.log</code>.`,
-    fixes: [],
+    fixes: [
+      "A session that just continued on another account is no longer sent \"continue\" a second time there, which happened when that account had rested earlier the same day",
+    ],
   },
   {
     slug: "2026-12-02-resume-and-tabs",
