@@ -45,6 +45,9 @@ struct Account: Equatable {
     var fiveHour: UsageWindow?
     var week: UsageWindow?
     var sampledAt: Date?
+    /// Bills Anthropic API usage, not a subscription (config `api-account`): the last rung for limited
+    /// work, never picked for room, and what it spends is counted against `api-daily-cap`.
+    var paysByAPI = false
 
     /// CLAUDE_CONFIG_DIR for processes on this account. The default account must run
     /// without it: Claude Code then reads ~/.claude.json instead of ~/.claude/.claude.json.
@@ -291,6 +294,10 @@ struct AppState: Equatable {
     /// Cloud sessions: the folder each started from in Maxwell, and the local session it was sent from.
     var cloudFolders: [SessionID: String] = [:]
     var cloudFrom: [SessionID: SessionID] = [:]
+    /// Accounts a turn stopped at the usage limit of, until the limit lifts (see `LimitFailover`).
+    var resting: [AccountID: Date] = [:]
+    /// What API accounts spent, from their sessions' status lines.
+    var spend = APISpend()
 
     func account(_ id: AccountID) -> Account? { accounts.first { $0.id == id } }
 
@@ -353,7 +360,7 @@ struct AppState: Equatable {
 
     /// The account with the most 5-hour room, for small calls Maxwell makes itself.
     func most5hRoom(now: Date) -> Account? {
-        accounts.filter { $0.limitResetsAt(now: now) == nil }.min { ($0.fiveHour?.usedPercent ?? 50) < ($1.fiveHour?.usedPercent ?? 50) }
+        accounts.filter { !$0.paysByAPI && $0.limitResetsAt(now: now) == nil }.min { ($0.fiveHour?.usedPercent ?? 50) < ($1.fiveHour?.usedPercent ?? 50) }
     }
 
     /// When "continue" goes to a limited session: at its reset, else its account's, else now (the
@@ -363,16 +370,19 @@ struct AppState: Equatable {
         return reset ?? account(s.accountId)?.limitResetsAt(now: now) ?? now
     }
 
+    /// True while a limit a turn stopped at on this account hasn't lifted.
+    func isResting(_ id: AccountID, now: Date) -> Bool { resting[id].map { $0 > now } ?? false }
+
     /// The account with the most room left now, preferring ones with fresh samples.
     func roomiest(now: Date, excluding: AccountID? = nil) -> Account? {
-        accounts.filter { $0.id != excluding && $0.limitResetsAt(now: now) == nil }
+        accounts.filter { $0.id != excluding && !$0.paysByAPI && $0.limitResetsAt(now: now) == nil }
             .min { ($0.usedPercent ?? 50) < ($1.usedPercent ?? 50) }
     }
 
     /// Where limited work can go: the account with the most room among those whose usage Maxwell
     /// has read. One it knows nothing about may be at its limit too, and the move would stop there.
     func roomiestToContinue(now: Date, excluding: AccountID? = nil) -> Account? {
-        accounts.filter { $0.id != excluding && $0.usedPercent != nil && $0.limitResetsAt(now: now) == nil }
+        accounts.filter { $0.id != excluding && !$0.paysByAPI && $0.usedPercent != nil && $0.limitResetsAt(now: now) == nil && !isResting($0.id, now: now) }
             .min { ($0.usedPercent ?? 0) < ($1.usedPercent ?? 0) }
     }
 

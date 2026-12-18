@@ -5,6 +5,15 @@ import { k } from "./build-helpers.mjs";
 
 export default [
   {
+    slug: "2026-12-18-auto-continue",
+    date: "2026-12-18",
+    versions: "0.1.87",
+    title: "Limited sessions continue on their own",
+    figure: "",
+    body: `Turn on <code>auto-continue</code> and a background session that hits its usage limit continues on the account with the most room by itself: the same session and conversation, sent "continue" there. The account it left rests until its reset. When no account has room, it waits and continues the moment one does. An optional last rung, <code>api-account</code> with <code>api-daily-cap</code>, continues on API billing only when every account is at its limit, and stops at the day's cap. Every move is one line in <code>continue.log</code>.`,
+    fixes: [],
+  },
+  {
     slug: "2026-12-02-resume-and-tabs",
     date: "2026-12-02",
     versions: "0.1.86",

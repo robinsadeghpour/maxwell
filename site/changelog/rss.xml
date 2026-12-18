@@ -6,6 +6,13 @@
 <atom:link href="https://www.runmaxwell.com/changelog/rss.xml" rel="self" type="application/rss+xml"/>
 <description>New features, fixes and improvements in Maxwell.</description>
 <item>
+<title>Limited sessions continue on their own</title>
+<link>https://www.runmaxwell.com/changelog/2026-12-18-auto-continue</link>
+<guid>https://www.runmaxwell.com/changelog/2026-12-18-auto-continue</guid>
+<pubDate>Fri, 18 Dec 2026 12:00:00 GMT</pubDate>
+<description>Turn on &lt;code&gt;auto-continue&lt;/code&gt; and a background session that hits its usage limit continues on the account with the most room by itself: the same session and conversation, sent &quot;continue&quot; there. The account it left rests until its reset. When no account has room, it waits and continues the moment one does. An optional last rung, &lt;code&gt;api-account&lt;/code&gt; with &lt;code&gt;api-daily-cap&lt;/code&gt;, continues on API billing only when every account is at its limit, and stops at the day's cap. Every move is one line in &lt;code&gt;continue.log&lt;/code&gt;.</description>
+</item>
+<item>
 <title>Resume works after /resume, and tabs stay open</title>
 <link>https://www.runmaxwell.com/changelog/2026-12-02-resume-and-tabs</link>
 <guid>https://www.runmaxwell.com/changelog/2026-12-02-resume-and-tabs</guid>

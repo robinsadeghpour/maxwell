@@ -6,6 +6,8 @@ Scripted runs pass flags to `build/Maxwell.app/Contents/MacOS/Maxwell`. Anything
 
 For videos and screenshots that leave the Mac, use the invented world in `demo/` (`./build.sh && ./demo/record.sh && ./demo/cut.sh`). Never record real sessions: they show customer names.
 
+`python3 scripts/check-auto-continue.py` (after `./build.sh`) runs auto-continue end to end in an invented world: Maxwell Dev with a stand-in `claude`, four accounts in a temporary folder, one session driven through every rung (limit, move, wait, API billing, the cap, back to a subscription account). About three minutes; it touches no real account.
+
 ## Traps
 
 - `--move usage:right` and `--hide sessions,viewer` take panel names: `sessions`, `viewer`, `usage`, `system`, or a plugin panel as `<plugin>.<panel>` (the demo's `linear.tickets`, `slack.waiting`).

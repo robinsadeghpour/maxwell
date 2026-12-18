@@ -50,6 +50,14 @@ enum AccountMove {
         }
     }
 
+    /// Stops a background session where it runs and waits until its account no longer lists it running.
+    /// The conversation stays; `claude --bg --resume` (or a move) continues it.
+    static func stop(_ s: Session, on account: Account) -> Bool {
+        guard case .background(let short) = s.reach else { return false }
+        _ = ClaudeCLI.stop(account: account, shortId: short)
+        return waitUntilStopped(s.id, account: account)
+    }
+
     /// Wakes it again on its own account, with its saved options: no flags, which would make a copy.
     private static func putBack(_ s: Session, on account: Account) -> Bool {
         guard case .background = s.reach else { return true }

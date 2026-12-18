@@ -76,6 +76,8 @@ struct Config: Equatable {
     /// `project = <name> <path glob>` lines, checked before the git-derived project.
     var projects: [ProjectRule] = []
     var accounts: [Account] = []
+    /// `auto-continue`, `auto-continue-skip`, `api-account`, `api-daily-cap`: limited work continues by itself (`LimitFailover`).
+    var failover = FailoverRules()
     var keybinds: [String: String] = [:]   // action id -> shortcut, e.g. "new-session" -> "cmd+n"
     /// `phone-relay = wss://…`: the relay Maxwell's phone app reaches this Mac through (docs/phone.md), as
     /// written in the file; nil when there is no line. `phoneRelayURL` is the one to connect to.
@@ -185,6 +187,12 @@ struct Config: Equatable {
                 guard parts.count == 2 else { continue }
                 let dir = URL(fileURLWithPath: Paths.normalize(parts[1].trimmingCharacters(in: .whitespaces)))
                 c.accounts.append(Account(id: parts[0], name: parts[0], configDir: dir))
+            case "auto-continue": c.failover.on = ["on", "true"].contains(value)
+            case "auto-continue-skip": if !value.isEmpty { c.failover.skip.insert(value) }
+            case "api-account": c.failover.apiAccount = value.isEmpty ? nil : value
+            case "api-daily-cap":
+                let usd = Double(value.replacingOccurrences(of: "$", with: ""))
+                c.failover.apiDailyCapUSD = usd.flatMap { $0 > 0 ? $0 : nil }
             case "keybind":
                 // keybind = cmd+n=new-session
                 guard let eq = value.lastIndex(of: "=") else { continue }
@@ -196,7 +204,9 @@ struct Config: Equatable {
                 c.plugins[String(key[..<dot]), default: [:]][String(key[key.index(after: dot)...])] = value
             }
         }
-        return c.accounts.isEmpty ? withDiscoveredAccounts(c) : c
+        c = c.accounts.isEmpty ? withDiscoveredAccounts(c) : c
+        for i in c.accounts.indices where c.accounts[i].id == c.failover.apiAccount { c.accounts[i].paysByAPI = true }
+        return c
     }
 
     /// "24h", "90m", "2d", or plain hours ("24").
@@ -316,6 +326,14 @@ struct Config: Equatable {
 
     # account = <name> <CLAUDE_CONFIG_DIR>. The first one is the default for new sessions
     # when usage is equal.
+    # A background session at its usage limit continues on the account with the most room, by itself;
+    # with none, it resumes when the limit lifts. auto-continue-skip: an account it never touches.
+    # auto-continue = on
+    # auto-continue-skip = private
+    # Last rung, off until both are set: when every other account is at its limit, continue on this
+    # account (it bills the Anthropic API) until it spent this many dollars today.
+    # api-account = api
+    # api-daily-cap = 20
     # browser = <account> <browser> [profile|container <name>]: where that account's links open
     # outside Maxwell. Settings › Accounts lists what is installed.
     # browser = work2 zen container Claude Tinkers 2
