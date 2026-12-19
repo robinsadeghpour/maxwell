@@ -144,5 +144,12 @@ account is a config folder whose `settings.json` has an `apiKeyHelper` (or `ANTH
 workspace in the Anthropic Console too: Maxwell's cap counts what the status line reports, up to 30
 seconds late per session.
 
+Since Claude Code 2.1.352 a conversation resumed under a different claude.ai login, or an API key,
+first asks "This session belongs to another account" and then whether to share its history, files
+Claude read included, with that account and its organization's admins. A background session would sit
+on that question unseen, so auto-continue moves work only to accounts signed in with the login the
+conversation last ran under; with every account on its own login it waits for its own reset and sends
+"continue" there. ⇧⌘M still moves it anywhere: the question then shows in its pane for you to answer.
+
 Every move, wait and stop is one line in `~/.local/state/maxwell/continue.log`, and a toast says what
 happened. Sessions in a terminal are not moved: bring them into Maxwell first.
