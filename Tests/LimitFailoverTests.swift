@@ -57,6 +57,13 @@ func limitFailoverTests() {
         AgentsSnapshot.Entry(sessionId: sid, name: "mxtest-auto", cwd: "/tmp/acme", startedAt: now, reach: .background(shortId: "7a1e0c55"), status: .idle)])))
     check(landed.sessions[sid]?.phase != .limited(at(2026, 12, 17, 21, 50)) && LimitFailover.step(for: landed.sessions[sid]!, in: landed, rules: rules, now: now) == nil,
           "continued on work2 and listed there: no longer limited, nothing more to do (the limit line is not its last reply)")
+    var echo = reduce(st, .started(sid, "work2", name: "mxtest-auto", cwd: "/tmp/acme", shortId: "7a1e0c55", at: now))
+    echo.resting["work2"] = at(2026, 12, 17, 3)
+    var entry = AgentsSnapshot.Entry(sessionId: sid, name: "mxtest-auto", cwd: "/tmp/acme", startedAt: now, reach: .background(shortId: "7a1e0c55"), status: .idle)
+    entry.lastMessage = five
+    echo = reduce(echo, .agents(AgentsSnapshot(at: now.addingTimeInterval(5), accountId: "work2", entries: [entry])))
+    check(LimitFailover.step(for: echo.sessions[sid]!, in: echo, rules: rules, now: now) == nil,
+          "landed on work2 with the old limit line still its last reply and a rest there that ended this morning: nothing to do")
     var off = rules; off.on = false
     check(LimitFailover.step(for: st.sessions[sid]!, in: st, rules: off, now: now) == nil, "auto-continue off: nothing moves")
     var moving = st; moving.sessions[sid]?.movingTo = "work2"
@@ -80,6 +87,24 @@ func limitFailoverTests() {
           "every account limited and the API rung off: it waits for its own reset")
     check(LimitFailover.step(for: full.sessions[sid]!, in: full, rules: rules, now: now) == .continueOnAPI("api", spent: 0, cap: 20),
           "every account limited and the API rung on: API billing")
+    check(LimitFailover.step(for: full.sessions[sid]!, in: full, rules: rules, now: now, asks: ["api"]) == .waitForReset(at(2026, 12, 17, 21, 50)),
+          "API billing would first ask to share the conversation's history: it waits instead")
+    check(LimitFailover.step(for: st.sessions[sid]!, in: st, rules: rules, now: now, asks: ["work2"]) == .continueOn("work3"),
+          "an account that would ask to share the history is passed over for the next with room")
+    check(LimitFailover.step(for: st.sessions[sid]!, in: st, rules: rules, now: now, asks: ["work2", "work3"]) == .waitForReset(at(2026, 12, 17, 21, 50)),
+          "every account with room would ask: it waits for its own reset rather than sit on a question nobody sees")
+    let owners = Data("""
+        {"type":"session-owner","accountUuid":"aaaa","via":"login","sessionId":"x"}
+        {"type":"assistant","message":{"content":"x"}}
+        {"type": "session-owner", "accountUuid": "bbbb", "via": "login", "sessionId": "x"}
+        {"type":"user","message":{"content":"mentions session-owner in passing"}}
+        {"type":"last-prompt","lastPrompt":"continue"}
+        """.utf8)
+    check(SessionOwner.lastOwner(in: owners) == "bbbb" && SessionOwner.lastOwner(in: Data(#"{"type":"user"}"#.utf8)) == nil,
+          "a conversation belongs to the login of its last owner record; none before Claude Code wrote them")
+    check(SessionOwner.asking(owner: nil, among: world([:]).accounts) { _ in "x" }.isEmpty
+          && SessionOwner.asking(owner: "x", among: world([:]).accounts) { $0.id == "work2" ? "x" : nil } == ["work", "work3", "private", "api"],
+          "no owner record: nowhere asks; otherwise every account signed in as someone else, or with an API key")
     let unknown = limit(world(["work": 100, "work2": 100]), on: "work")
     check(LimitFailover.step(for: unknown.sessions[sid]!, in: unknown, rules: rules, now: now) == .waitForReset(at(2026, 12, 17, 21, 50)),
           "an account Maxwell has no sample for might have room: no paid fallback, and never picked")

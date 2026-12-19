@@ -32,13 +32,13 @@
     <header class="nav"><a href="/"><svg aria-hidden="true"><use href="#demon"/></svg>Maxwell</a><nav><a class="hide-s" href="/#features">Features</a><a href="/docs">Docs</a><a href="/changelog" aria-current="page">Changelog</a><a class="hide-s" href="https://github.com/robinsadeghpour/maxwell">GitHub</a></nav></header>
   </div></div>
 <div class="band" style="border-top:0"><div class="frame"><i class="x l"></i><i class="x r"></i><div class="crumb" style="padding:28px clamp(20px,5vw,64px) 0;margin:0"><a href="/changelog">Changelog</a><span>/</span><span>Dec 18, 2026</span></div></div></div><div class="band"><div class="frame"><i class="x l"></i><i class="x r"></i><section class="entry" id="2026-12-18-auto-continue">
-  <aside><div><time datetime="2026-12-18">Dec 18, 2026</time><span class="ver">v0.1.87</span></div></aside>
+  <aside><div><time datetime="2026-12-18">Dec 18, 2026</time><span class="ver">v0.1.87 – v0.1.88</span></div></aside>
   <article>
     <h2>Limited sessions continue on their own</h2>
     
     <div class="prose">Turn on <code>auto-continue</code> and a background session that hits its usage limit continues on the account with the most room by itself: the same session and conversation, sent "continue" there. The account it left rests until its reset. When no account has room, it waits and continues the moment one does. An optional last rung, <code>api-account</code> with <code>api-daily-cap</code>, continues on API billing only when every account is at its limit, and stops at the day's cap. Every move is one line in <code>continue.log</code>.</div>
     
-    
+    <div class="fixes"><h4>Fixes and improvements</h4><ul><li><span>Auto-continue now moves a session only to an account signed in with the same claude.ai login. Claude Code 2.1.352 asks before a conversation continues under another login, and a background session sat on that question unseen; now it waits for its own reset and continues there</span></li><li><span>A session that just continued on another account is no longer sent "continue" a second time there, which happened when that account had rested earlier the same day</span></li></ul></div>
   </article>
 </section></div></div><div class="band"><div class="frame"><i class="x l"></i><i class="x r"></i><nav class="pager"><a href="/changelog/2026-12-02-resume-and-tabs"><small>Older</small>Resume works after /resume, and tabs stay open</a><a class="nx" href="/changelog"><small>All updates</small>Changelog</a></nav></div></div>
 <div class="band"><div class="frame"><i class="x l"></i><i class="x r"></i><footer class="foot"><span>Maxwell is free and open source under the MIT licence. Named after Maxwell's demon.</span><nav><a href="/docs">Docs</a><a href="/changelog">Changelog</a><a href="https://github.com/robinsadeghpour/maxwell">GitHub</a><a href="https://github.com/robinsadeghpour/maxwell/releases">Releases</a></nav></footer></div></div>

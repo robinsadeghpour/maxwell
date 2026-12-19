@@ -9,6 +9,8 @@ final class AutoContinue {
     private var stopping = Set<SessionID>()
     /// A move that failed, or a "continue" already sent, is not tried again for a while: no loop on a session that can't go.
     private var held: [SessionID: Date] = [:]
+    private var owners: [SessionID: (owner: String?, at: Date)] = [:]
+    private var logins: [AccountID: (login: String?, at: Date)] = [:]
     private static let retryAfter: TimeInterval = 600
     private var wake: Timer?
     private var wakeAt: Date?
@@ -24,16 +26,38 @@ final class AutoContinue {
         for s in LimitFailover.overCap(in: state, rules: rules, now: now) where !stopping.contains(s.id) { stopAtCap(s, rules: rules) }
         let limited = state.sessions.values.filter { if case .limited = $0.phase { return true }; return false }
         for s in limited.sorted(by: { $0.lastEventAt < $1.lastEventAt }) {
-            guard moving == nil, !stopping.contains(s.id), (held[s.id] ?? .distantPast) <= now, let step = LimitFailover.step(for: s, in: state, rules: rules, now: now) else { continue }
+            guard moving == nil, !stopping.contains(s.id), (held[s.id] ?? .distantPast) <= now,
+                  var step = LimitFailover.step(for: s, in: state, rules: rules, now: now) else { continue }
+            var asks: Set<AccountID> = []
+            if step.moves {
+                asks = asking(s, in: state)
+                if !asks.isEmpty { step = LimitFailover.step(for: s, in: state, rules: rules, now: now, asks: asks) ?? step }
+            }
             switch step {
             case .continueOn(let id): state.account(id).map { move(s, to: $0, why: "At its limit on \(name(s.accountId)):") }
             case .continueOnAPI(let id, let spent, let cap):
                 state.account(id).map { move(s, to: $0, why: "Every account is at its limit, so it continues on API billing (\(usd(spent)) of \(usd(cap)) spent today):") }
-            case .waitForReset(let at): waitForReset(s, at: at, now: now)
+            case .waitForReset(let at): waitForReset(s, at: at, now: now, asked: !asks.isEmpty)
             }
         }
         held = held.filter { $0.value > now }
         wakeUp(at: ([LimitFailover.nextLook(in: store.state, now: now)].compactMap { $0 } + held.values).min())
+    }
+
+    /// Where Claude Code would stop this conversation on "share its history with this login?". Reading
+    /// the transcript and every account's login is kept for a minute: review runs on every change.
+    private func asking(_ s: Session, in state: AppState) -> Set<AccountID> {
+        let now = Date()
+        if owners[s.id].map({ now.timeIntervalSince($0.at) > 60 }) ?? true {
+            let path = state.account(s.accountId).flatMap { Transcripts.path(s, account: $0) }
+            owners[s.id] = (path.flatMap { SessionOwner.login(transcript: $0) }, now)
+        }
+        return SessionOwner.asking(owner: owners[s.id]?.owner, among: state.accounts) { a in
+            if let known = logins[a.id], now.timeIntervalSince(known.at) <= 60 { return known.login }
+            let login = SessionOwner.login(configFile: ClaudeCLI.trustFile(a))
+            logins[a.id] = (login, now)
+            return login
+        }
     }
 
     private func move(_ s: Session, to account: Account, why: String) {
@@ -51,11 +75,12 @@ final class AutoContinue {
         }
     }
 
-    private func waitForReset(_ s: Session, at: Date, now: Date) {
+    private func waitForReset(_ s: Session, at: Date, now: Date, asked: Bool) {
         if let set = store.scheduledResumes[s.id], set == at || at <= now { return }
         if at <= now { held[s.id] = now.addingTimeInterval(Self.retryAfter) }
         store.scheduleResume(s, at: at) { [weak self] s in self?.window.send("continue", to: s.id) }
-        ContinueLog.write(s, "waits on \(name(s.accountId))", reason: "no account has room; \"continue\" at \(Format.clock.string(from: at))")
+        let why = asked ? "the accounts with room would first ask you to share its history with their login" : "no account has room"
+        ContinueLog.write(s, "waits on \(name(s.accountId))", reason: "\(why); \"continue\" at \(Format.clock.string(from: at))")
     }
 
     /// Stopped where it runs, then held at the API account's limit until midnight or until an account has room.

@@ -70,7 +70,7 @@ def main():
     state, proj = os.path.join(world, "state"), os.path.join(world, "proj")
     os.makedirs(state)
     os.makedirs(proj)
-    accounts = {a: os.path.join(world, a) for a in ("w1", "w2", "me", "api")}
+    accounts = {a: os.path.join(world, a) for a in ("w1", "w2", "w3", "me", "api")}
     for d in accounts.values():
         os.makedirs(os.path.join(d, "sessions"))
         json.dump({"projects": {proj: {"hasTrustDialogAccepted": True}}}, open(os.path.join(d, ".claude.json"), "w"))
@@ -106,7 +106,7 @@ def main():
         clock = at.strftime("%I:%M%p").lstrip("0").lower()
         return f"You've hit your {kind} limit · resets {clock}"
 
-    for a, pct in (("w1", 10), ("w2", 40), ("me", 0)):
+    for a, pct in (("w1", 10), ("w2", 40), ("w3", 100), ("me", 0)):
         usage(a, pct)
     json.dump([{"sessionId": SID, "id": SHORT, "cwd": proj, "kind": "background", "pid": 4242, "status": "busy", "name": "mxtest-auto",
                 "startedAt": int(time.time() * 1000)}], open(os.path.join(accounts["w1"], "agents.json"), "w"))
@@ -115,7 +115,7 @@ def main():
 
     env = dict(os.environ, MAXWELL_CONFIG=config, MAXWELL_STATE_DIR=state, MAXWELL_CLAUDE=claude)
     log = open(os.path.join(world, "maxwell.log"), "w")
-    app = subprocess.Popen([APP, "--quit-after", "420"], env=env, stdout=log, stderr=log)
+    app = subprocess.Popen([APP, "--quit-after", "600"], env=env, stdout=log, stderr=log)
     calls, moves = os.path.join(world, "calls.log"), os.path.join(state, "continue.log")
     failures = []
 
@@ -155,6 +155,19 @@ def main():
         lines_before = read(moves).count("→ api")
         wait("still capped: it does not go back to the API", lambda: read(moves).count("→ api") == lines_before, seconds=5)
         wait("w1's limit lifts: it continues on w1", lambda: "api → w1  moved" in read(moves), seconds=max(40, lifted_at - time.time() + 60))
+        # Claude Code 2.1.352 asks before a conversation continues under another login. w3, full until
+        # now, has room but is signed in as someone else: a limit on w1 waits rather than leave the session
+        # on that question.
+        for a, login in (("w1", "login-1"), ("w3", "login-3")):
+            cfg = os.path.join(accounts[a], ".claude.json")
+            j = json.load(open(cfg)); j["oauthAccount"] = {"accountUuid": login}; json.dump(j, open(cfg, "w"))
+        with open(os.path.join(accounts["w1"], "projects", slug, SID + ".jsonl"), "a") as f:
+            f.write(json.dumps({"type": "session-owner", "accountUuid": "login-1", "via": "login", "sessionId": SID}) + "\n")
+        usage("w3", 5)
+        time.sleep(65)  # past the minute Maxwell keeps what it read about owners
+        hook("w1", "StopFailure", error="rate_limit", last_assistant_message=limit_line("5-hour", 300))
+        wait("w3 has room but is another login: it waits on w1 instead of moving",
+             lambda: "waits on w1" in read(moves) and "would first ask you to share its history" in read(moves) and "w1 → w3" not in read(moves))
         moved = [l for l in read(calls).splitlines() if '"--resume"' in l and '"continue"' in l]
         if [l.split(" ")[0] for l in moved] != ["w2", "api", "w1"]:
             failures.append(f"one \"continue\" per move, on w2, api, then w1 (saw {[l.split(' ')[0] for l in moved]})")

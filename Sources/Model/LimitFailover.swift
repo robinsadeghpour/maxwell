@@ -31,21 +31,30 @@ enum FailoverStep: Equatable {
     case waitForReset(Date)
 }
 
+extension FailoverStep {
+    var moves: Bool { if case .waitForReset = self { return false }; return true }
+}
+
 enum LimitFailover {
     /// How long an account rests after a limit that names no reset (Woz's `REST`).
     static let unnamedRest: TimeInterval = 3600
 
     /// The next thing to do for one session, or nil when it isn't Maxwell's to move: not a background
     /// session at a real usage limit, already on its way, or on an account the rules skip.
-    static func step(for s: Session, in state: AppState, rules: FailoverRules, now: Date) -> FailoverStep? {
+    /// `asks` lists the accounts where Claude Code would first ask the user to share the conversation's
+    /// history with another login: continuing there would leave the session on a question nobody sees.
+    static func step(for s: Session, in state: AppState, rules: FailoverRules, now: Date, asks: Set<AccountID> = []) -> FailoverStep? {
         guard rules.on, case .background = s.reach, !s.isCloud, s.movingTo == nil, !rules.skip.contains(s.accountId),
               case .limited(let reset) = s.phase, let own = state.account(s.accountId) else { return nil }
-        let ownLiftsAt = [reset, state.resting[own.id], own.limitResetsAt(now: now)].compactMap { $0 }.max()
+        // A rest that already ended says nothing about this limit: counting it would read a session that just
+        // landed here, its last reply still the old account's limit line, as a limit that lifted.
+        let rest = state.resting[own.id].flatMap { $0 > now ? $0 : nil }
+        let ownLiftsAt = [reset, rest, own.limitResetsAt(now: now)].compactMap { $0 }.max()
         // A limited reply with no limit behind it (a plain 429) isn't a reason to move.
         guard let lifts = ownLiftsAt else { return nil }
         if lifts <= now { return .waitForReset(now) }
-        if let target = roomiest(in: state, rules: rules, excluding: own.id, now: now) { return .continueOn(target.id) }
-        if let api = rules.apiCap, own.id != api.account, state.account(api.account) != nil, !state.isResting(api.account, now: now),
+        if let target = roomiest(in: state, rules: rules, excluding: asks.union([own.id]), now: now) { return .continueOn(target.id) }
+        if let api = rules.apiCap, own.id != api.account, !asks.contains(api.account), state.account(api.account) != nil, !state.isResting(api.account, now: now),
            allLimited(in: state, rules: rules, now: now) {
             let spent = state.spend.spent(api.account, on: now)
             if spent < api.usd { return .continueOnAPI(api.account, spent: spent, cap: api.usd) }
@@ -56,9 +65,9 @@ enum LimitFailover {
     /// Where limited work goes: a subscription account the rules allow, not resting nor at a limit its
     /// samples show, the one with the most room first. One Maxwell has no usage sample for may be
     /// logged out or at its limit too, so it is never picked.
-    static func roomiest(in state: AppState, rules: FailoverRules, excluding: AccountID, now: Date) -> Account? {
+    static func roomiest(in state: AppState, rules: FailoverRules, excluding: Set<AccountID>, now: Date) -> Account? {
         subscriptions(in: state, rules: rules)
-            .filter { $0.id != excluding && $0.usedPercent != nil && !limited($0, in: state, now: now) }
+            .filter { !excluding.contains($0.id) && $0.usedPercent != nil && !limited($0, in: state, now: now) }
             .min { ($0.usedPercent ?? 100) < ($1.usedPercent ?? 100) }
     }
 
