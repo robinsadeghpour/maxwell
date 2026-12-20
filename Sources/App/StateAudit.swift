@@ -13,7 +13,7 @@ enum StateAudit {
         var state = log.readNew().reduce(into: AppState(accounts: config.accounts)) { reduce(into: &$0, $1) }
         for a in config.accounts { if let snap = AgentsProbe.snapshot(a) { state = reduce(state, .agents(snap)) } }
         let checker = DoneChecker { _ in }
-        for s in state.sessions.values where s.phase == .yourTurn { state = reduce(state, .doneCheck(s.id, checker.evaluate(cwd: s.cwd))) }
+        for s in state.sessions.values where s.phase == .yourTurn { state = reduce(state, .doneCheck(s.id, checker.evaluate(s, transcript: Transcripts.path(s, account: state.account(s.accountId))))) }
         let now = Date(), rules = config.rules
         if !args.contains("--no-judge") {
             for (s, h) in state.judgeCandidates(now: now, rules: rules) { Judge.judgeAndLog(s, hash: h, state: state, now: now) }

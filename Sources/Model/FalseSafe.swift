@@ -37,7 +37,7 @@ enum FalseSafe {
             case .closed(let n): pr = ["state": "closed", "number": n]
             case .unknown(let why): pr = ["state": "unknown", "why": why]
             }
-            facts["doneCheck"] = ["at": ts(c.at), "repo": c.repo, "dirtyFiles": c.dirtyFiles ?? NSNull(), "unpushed": c.unpushed ?? NSNull(),
+            facts["doneCheck"] = ["at": ts(c.at), "repo": c.repo, "dirtyFiles": c.dirtyFiles ?? NSNull(), "olderDirtyFiles": c.olderDirtyFiles, "unpushed": c.unpushed ?? NSNull(),
                                   "branch": c.branch ?? NSNull(), "pr": pr]
         }
         if let m = s.lastMessage, let j = state.judgments[Reply.hash(m)] { facts["judgment"] = j.verdict.rawValue }
@@ -93,6 +93,7 @@ enum FalseSafe {
             default: state = .unknown(why)
             }
             s.doneCheck = DoneCheck(at: at, repo: c["repo"] as? Bool ?? false, dirtyFiles: (c["dirtyFiles"] as? NSNumber)?.intValue,
+                                    olderDirtyFiles: (c["olderDirtyFiles"] as? NSNumber)?.intValue ?? 0,
                                     unpushed: (c["unpushed"] as? NSNumber)?.intValue, pr: state, branch: c["branch"] as? String)
         }
         var st = AppState(accounts: [Account(id: acct, name: acct, configDir: URL(fileURLWithPath: "/nonexistent/\(acct)"))])

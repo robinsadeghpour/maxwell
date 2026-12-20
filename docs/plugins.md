@@ -247,7 +247,7 @@ A plugin's checks join the built-in ones. The rules are Maxwell's, not the plugi
    session for a fresh annotation (it sends that session in `sessions/changed`) and waits up to
    5 s. No answer: unknown, skipped.
 5. **The plugin chooses which sessions it checks.** A session it never annotated with a check has
-   no check from it. Linear only checks sessions it linked to a ticket, and only once a key is set;
+   no check from it. Linear only checks sessions it linked to a ticket, with `linear.wait-for-ticket = on` and a key set;
    from then on its check is there even while Linear can't be reached (as unknown).
 6. **Turning a plugin off removes its checks.** That's the user saying they don't want them.
 

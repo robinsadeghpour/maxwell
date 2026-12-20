@@ -97,7 +97,7 @@ export const pages = {
 <h2>The rules</h2>
 <ol class="steps">
 <li><strong>Unknown is never safe.</strong> If Maxwell can't check something, the session isn't safe.</li>
-<li><strong>It needs proof of a finished task.</strong> Nothing is running, including background tasks and subagents. Its last message asks nothing and offers nothing. Git is clean and pushed, and the PR is merged if there is one.</li>
+<li><strong>It needs proof of a finished task.</strong> Nothing is running, including background tasks and subagents. Its last message ends in <strong>Safe to close</strong>, or asks nothing and offers nothing. Everything it changed is committed and pushed, and the PR is merged if there is one. In a checkout many sessions share, files left uncommitted since before the session began don&rsquo;t count against it.</li>
 <li><strong>A final read by a small model, when the session didn&rsquo;t say.</strong> A reply that ends in <strong>Safe to close</strong> is taken at its word once every other check passes. Otherwise, only for sessions that passed everything else, Haiku reads the last message once and has to answer <code>finished</code>. Each read costs about $0.0002.</li>
 <li><strong>You see the evidence.</strong> Each safe session lists every check and where its result came from.</li>
 <li><strong>Checked again at the moment of closing.</strong> If anything changed, that session is skipped.</li>
@@ -111,7 +111,7 @@ export const pages = {
 <p>${k("⇧ ⌘ X")} closes every safe session in the project you're in (every project under All projects), except pinned ones. It shows the list and asks first. ${k("⇧ ⌘ ⌫")} closes the selected session: at once when it's safe, otherwise after saying what's still open.</p>
 <p>${k("⌘ Z")} undoes a close for 10 seconds. Anything closed in the last 7 days can be reopened from <strong>Recently closed</strong>.</p>
 <h2>Plugin checks</h2>
-<p>Plugins can add checks, and the same rules apply. A plugin that isn't running can't vouch, so its checks turn unknown. A check from before the session's last activity doesn't count. The Linear plugin adds "Linear ticket done". The Slack plugin adds "Replied on Slack" to sessions started from a message.</p>
+<p>Plugins can add checks, and the same rules apply. A plugin that isn't running can't vouch, so its checks turn unknown. A check from before the session's last activity doesn't count. The Linear plugin can add "Linear ticket done". The Slack plugin adds "Replied on Slack" to sessions started from a message.</p>
 <h2>Tune it</h2>
 <pre><code>judge = on        <span class="c"># off skips the model read, so nothing is ever safe</span></code></pre>
 <p>Run <code>Maxwell state</code> in a terminal to audit every session and see which check holds each one back.</p>`,
@@ -335,7 +335,7 @@ motion = on                 <span class="c"># off: no slides or fades</span></co
 <h2>What it shows</h2>
 <ul>
 <li><strong>Row badge</strong>, like <code>ACME-56 · In Progress</code>. Green when done, amber when a move is suggested. Click opens the ticket, and so does <strong>Open Ticket in Linear</strong> in ${k("⌘ K")}.</li>
-<li><strong>Safe to close</strong> gets "Linear ticket done". It passes when the ticket is Done, Canceled or Duplicate.</li>
+<li><strong>Safe to close</strong> can wait for the ticket: with <code>linear.wait-for-ticket = on</code> it gets "Linear ticket done", which passes when the ticket is Done, Canceled or Duplicate. Off by default, because a ticket often outlives the session.</li>
 <li><strong>Linear panel</strong>: suggested moves first, then your tickets by status. Each line says how its sessions stand.</li>
 </ul>
 <h2>Status moves</h2>

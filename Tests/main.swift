@@ -591,6 +591,7 @@ term = reduce(term, hook(.stopped(lastMessage: "ok"), "t0", at: -100))
 check(term.isNewestInFolder(term.sessions["t1"]!) && !term.isNewestInFolder(term.sessions["t0"]!), "only the newest session in a folder is a lone terminal's")
 
 liveStateTests()
+staysClosedTests()
 logoTests()
 artifactTests()
 cloudTests()

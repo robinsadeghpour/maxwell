@@ -24,15 +24,30 @@ final class EventLog {
         try? h.seek(toOffset: offset)
         guard let data = try? h.readToEnd(), !data.isEmpty else { return [] }
         offset += UInt64(data.count)
-        var buf = partial + data
-        var events: [Event] = []
-        while let nl = buf.firstIndex(of: 0x0A) {
-            let line = buf[buf.startIndex..<nl]
-            if let s = String(data: line, encoding: .utf8), let e = EventParser.parse(line: Substring(s)) { events.append(e) }
-            buf = buf[(nl + 1)...]
+        let buf = partial + data
+        guard let end = buf.lastIndex(of: 0x0A) else { partial = buf; return [] }
+        partial = Data(buf[(end + 1)...])
+        return Self.parse(buf[...end].split(separator: 0x0A))
+    }
+
+    /// Events in the lines' order. Reading a line needs nothing but the line, and the first read is the
+    /// whole log (a hundred thousand lines after a month), so big reads use every core.
+    private static func parse(_ lines: [Data]) -> [Event] {
+        func events(_ part: ArraySlice<Data>) -> [Event] {
+            part.compactMap { line in
+                autoreleasepool { String(data: line, encoding: .utf8).flatMap { EventParser.parse(line: Substring($0)) } }
+            }
         }
-        partial = Data(buf)
-        return events
+        let size = 2_000
+        guard lines.count > size else { return events(lines[...]) }
+        let count = (lines.count + size - 1) / size
+        var parts = [[Event]](repeating: [], count: count)
+        let lock = NSLock()
+        DispatchQueue.concurrentPerform(iterations: count) { i in
+            let part = events(lines[(i * size)..<min((i + 1) * size, lines.count)])
+            lock.withLock { parts[i] = part }
+        }
+        return Array(parts.joined())
     }
 
     /// Calls `onEvents` on the main queue whenever lines are appended.

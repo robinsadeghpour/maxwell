@@ -141,7 +141,8 @@ enum Reach: Equatable {
 struct DoneCheck: Equatable {
     var at: Date
     var repo: Bool               // false: not a git work tree
-    var dirtyFiles: Int?         // nil: git status failed
+    var dirtyFiles: Int?         // changes that can be this session's; nil: git status failed
+    var olderDirtyFiles = 0      // uncommitted in the shared checkout since before the session began
     var unpushed: Int?           // commits on neither a remote nor the default branch; nil: rev-list failed
     var pr: PRState
     var branch: String?
@@ -202,6 +203,8 @@ struct Session: Equatable {
     /// When the latest turn began (a prompt hook, or the listing going busy): a job record older
     /// than this is about an earlier turn.
     var turnAt: Date?
+    /// When the latest turn ended (a Stop or StopFailure hook).
+    var turnEndedAt: Date?
     /// The error a turn stopped on (StopFailure), until the next turn.
     var stopFailure: String?
     /// Set while the phase is working although the turn is over: the background work it waits for.
@@ -246,6 +249,15 @@ extension Session {
         case .working, .ended: return false
         }
     }
+    /// Claude Code still says busy, but only because agents the turn started are running: the turn
+    /// itself ended, and nothing began since (a new turn sends a prompt hook and moves `statusAt`).
+    var onlyAgentsRun: Bool {
+        guard listedStatus == .busy, let ended = turnEndedAt, let status = statusAt, status <= ended,
+              turnAt.map({ $0 <= ended }) ?? true else { return false }
+        return backgroundWork > 0
+    }
+    /// Shells and agents still running, by Claude Code's job record; the transcript's ledger without one.
+    var backgroundWork: Int { job?.work ?? runningTasks?.count ?? 0 }
     /// The title says little about the work: none, a generated slug ("acme-75"), only generic
     /// words ("Continue Previous Task"), or the first words of the first prompt ("hi, do I need
     /// to do"). Such sessions get a model-written title.

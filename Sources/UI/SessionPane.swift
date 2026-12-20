@@ -149,6 +149,11 @@ final class SessionPane: MXView {
             if group != .safeToClose {
                 banner.add(MXButton("Resume", hint: "⌘R", primary: true) { [weak self] in self?.delegate?.reattach(s.id) })
             }
+        } else if group == .recentlyClosed && terminal == nil {
+            empty.isHidden = true
+            message.scroll.isHidden = false
+            message.show(note: "Its last reply:",
+                         text: s.lastMessage ?? "Not on record. Reopen shows the whole conversation.", asReply: s.lastMessage != nil, quiet: true)
         } else {
             empty.isHidden = terminal != nil
             empty.lines = ["Detached. The session keeps running in the background.", "", "⌘R resumes it here."]

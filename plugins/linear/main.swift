@@ -1,7 +1,7 @@
 import Foundation
 
 /// The Linear plugin for Maxwell: which ticket each session works on, its status on the row,
-/// "ticket done" in Safe to close, and one-click status moves. See plugins/linear/README.md.
+/// "ticket done" in Safe to close when asked for, and one-click status moves. See plugins/linear/README.md.
 final class LinearPlugin {
     let io = PluginIO()
     var settings: [String: String] = [:]
@@ -31,8 +31,11 @@ final class LinearPlugin {
     var fixtures: URL? { ProcessInfo.processInfo.environment["MAXWELL_LINEAR_FIXTURES"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) } }
     var dryRun: Bool { settings["writes"] == "dry-run" || ProcessInfo.processInfo.environment["MAXWELL_LINEAR_DRY_RUN"] == "1" || fixtures != nil }
     var sync: String { settings["sync"] ?? "suggest" }
+    /// A ticket often outlives the session (more PRs, a release, someone's review), so its status holds a
+    /// session back from Safe to close only for people who ask for that.
+    var waitsForTicket: Bool { settings["wait-for-ticket"] == "on" }
     var connected: Bool { connectedAs != nil }
-    /// A key (or fixtures) is set: from then on every linked session carries a check.
+    /// A key (or fixtures) is set: from then on every linked session can carry a check.
     var hasKey: Bool { client != nil }
 
     func start() {
@@ -211,7 +214,8 @@ final class LinearPlugin {
             let id = links[s.id]
             let p = pending(s)
             let a = LinearRules.annotation(s, issueId: id, issue: id.flatMap { issues[$0] }, error: id.flatMap { errors[$0] },
-                                           fetchedAt: id.flatMap { fetchedAt[$0] }, now: now, hasKey: hasKey, connected: connected, pending: p)
+                                           fetchedAt: id.flatMap { fetchedAt[$0] }, now: now, hasKey: hasKey, connected: connected,
+                                           waitsForTicket: waitsForTicket, pending: p)
             let data = (try? JSONSerialization.data(withJSONObject: a, options: [.sortedKeys])) ?? Data()
             if force || lastSent[s.id] != data {
                 // Unlinked sessions get one empty note, to clear an old one, then nothing.

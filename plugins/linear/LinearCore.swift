@@ -231,7 +231,7 @@ enum LinearRules {
         }
     }
 
-    /// The "Linear ticket done" check. With a key there is always a check, and anything short of a
+    /// The "Linear ticket done" check, when `wait-for-ticket` is on. With a key there is always a check, and anything short of a
     /// fresh read of a done ticket is fail or unknown. Without a key the plugin has no say: nil.
     static func check(issueId: String, issue: LinearIssue?, error: String?, fetchedAt: Date?, now: Date, hasKey: Bool, connected: Bool) -> [String: Any]? {
         guard hasKey else { return nil }
@@ -252,7 +252,7 @@ enum LinearRules {
 
     /// Everything the plugin says about one session (`session/annotate`).
     static func annotation(_ s: LinearSession, issueId: String?, issue: LinearIssue?, error: String?, fetchedAt: Date?,
-                           now: Date, hasKey: Bool, connected: Bool, pending: [LinearSuggestion]) -> [String: Any] {
+                           now: Date, hasKey: Bool, connected: Bool, waitsForTicket: Bool, pending: [LinearSuggestion]) -> [String: Any] {
         guard let issueId else { return ["session": s.id] }
         var badgeText = issueId
         var tooltip = hasKey ? "\(issueId): reading from Linear…" : "\(issueId), from the branch. Connect Linear to see its status."
@@ -269,7 +269,7 @@ enum LinearRules {
         actions += pending.map(\.action)
         var a: [String: Any] = ["session": s.id, "badges": [["text": badgeText, "tone": badgeTone, "tooltip": tooltip, "action": issue == nil ? NSNull() : "open-ticket"] as [String: Any]],
                                 "fields": fields, "actions": actions]
-        if let c = check(issueId: issueId, issue: issue, error: error, fetchedAt: fetchedAt, now: now, hasKey: hasKey, connected: connected) { a["checks"] = [c] }
+        if waitsForTicket, let c = check(issueId: issueId, issue: issue, error: error, fetchedAt: fetchedAt, now: now, hasKey: hasKey, connected: connected) { a["checks"] = [c] }
         return a
     }
 

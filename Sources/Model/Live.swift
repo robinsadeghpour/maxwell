@@ -7,7 +7,7 @@ import Foundation
 /// 2. Once the turn is over, what it left (`Outcome`): the session's own status line, then
 ///    Claude Code's verdict on the turn (jobs/<id>/state.json), then Maxwell's reading of the reply.
 /// 3. Only then background work: a turn that ended on a question is Needs you even while a
-///    shell it started keeps running; otherwise those shells keep it Working.
+///    shell or agent it started keeps running; otherwise those keep it Working.
 ///
 /// Hooks set the phase the moment they arrive; the next listing that has seen the same moment
 /// replaces it. Each verdict keeps a few words on where it came from (`Session.phaseSource`).
@@ -41,11 +41,11 @@ enum Live {
                 s.phase = .needsYou(describe(waitingFor: what))
             }
             s.phaseSource = "Claude Code: waiting for \(what)"
-        case .busy:
+        case .busy where !s.onlyAgentsRun:
             s.phase = .working
             s.phaseSource = "Claude Code: turn running"
             s.stopFailure = nil
-        case .idle, .shell:
+        case .idle, .shell, .busy:
             // A background session's verdict on the turn is written a moment after it ends. Until it is
             // (and only for a few seconds), stay Working rather than guess from the reply and announce
             // "done", then "needs you", for one turn. The session's own status line needs no wait.
