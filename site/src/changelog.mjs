@@ -5,6 +5,23 @@ import { k } from "./build-helpers.mjs";
 
 export default [
   {
+    slug: "2026-12-20-closed-stays-closed",
+    date: "2026-12-20",
+    versions: "0.1.89",
+    title: "Closed sessions stay closed, and Safe to close fills up",
+    figure: "",
+    body: `A session that says it&rsquo;s safe to close now lands in <strong>Safe to close</strong> when its own work is done. In a checkout many sessions share, files left uncommitted since before the session began no longer hold it back, and neither does a courtesy like &ldquo;if you want, I can&hellip;&rdquo; above the line. Open Linear tickets no longer hold it back either; <code>linear.wait-for-ticket = on</code> brings that back.`,
+    fixes: [
+      "Fixed closed sessions coming back by themselves. Claude Code keeps a stopped session with a scheduled wake-up in its list, and Maxwell took that for a running one",
+      "A closed session no longer starts again when its tab or a notification is opened. It shows its last reply, and Reopen starts it",
+      "Closing a session that waits for its usage limit also cancels the \"continue\" it was waiting to send",
+      "A session whose turn is over while a helper agent is still open now shows what the turn left (Needs you, Your turn) instead of Working",
+      "Sessions that moved into a worktree keep their last reply and background tasks",
+      "With a long history Maxwell starts in about half the time, and the window stays quick with many sessions open: each reply is read once, not on every event",
+      "Maxwell --help prints its commands instead of starting a second app",
+    ],
+  },
+  {
     slug: "2026-12-18-auto-continue",
     date: "2026-12-18",
     versions: "0.1.87 – 0.1.88",

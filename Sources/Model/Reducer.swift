@@ -180,7 +180,7 @@ private func reduce(cloud snap: CloudSnapshot, into s: inout AppState) {
 private func reduce(agents snap: AgentsSnapshot, into s: inout AppState) {
     let listed = Set(snap.entries.map(\.sessionId))
     s.listedAt[snap.accountId] = snap.at
-    for e in snap.entries {
+    for e in snap.entries where !s.staysClosed(e, listedAt: snap.at) {
         var session = s.sessions[e.sessionId] ?? Session(
             id: e.sessionId, name: e.name, accountId: snap.accountId, cwd: e.cwd, at: e.startedAt,
             origin: s.startedByMaxwell.contains(e.sessionId) ? .maxwell : .external, reach: e.reach)
@@ -299,6 +299,7 @@ private func applyHook(_ kind: Hook.Kind, at: Date, to session: inout Session, r
         session.prompted = true
         session.lastMessage = message ?? session.lastMessage
         session.waitingOn = nil
+        session.turnEndedAt = at
         // A turn ends with Stop or StopFailure, never both: a clean Stop ends an earlier limit or error
         // (a turn started by a background task's report sends no prompt hook to clear it).
         session.stopFailure = nil
@@ -313,6 +314,7 @@ private func applyHook(_ kind: Hook.Kind, at: Date, to session: inout Session, r
     case .stopFailed(let error, _):
         session.stopFailure = error
         session.waitingOn = nil
+        session.turnEndedAt = at
         (session.phase, session.phaseSource) = Outcome.of(session, reset: reset, job: nil)
     case .notification(let type, let message):
         // idle_prompt repeats "waiting for your input" after a Stop we already handled;
@@ -361,7 +363,10 @@ enum Reply: Equatable {
 
     /// Looks at the last few paragraphs, skipping trailers sessions often end with
     /// ("Linear: …", "Sources: …"), so a question above them still counts.
-    static func classify(_ message: String) -> Reply {
+    static func classify(_ message: String) -> Reply { classified.value(for: message, or: read) }
+    private static let classified = ReplyMemo<Reply>()
+
+    private static func read(_ message: String) -> Reply {
         let message = Wrap.stripped(message)
         let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
         if LimitLine.isLimit(trimmed) { return .limitHit }
@@ -377,10 +382,10 @@ enum Reply: Equatable {
         for p in tail.reversed() {
             // Most paragraphs hold no phrase at all; only those get split into sentences.
             let lowerP = p.lowercased()
-            guard offerPhrases.contains(where: lowerP.contains) else { continue }
+            guard offers.found(in: lowerP) else { continue }
             for sentence in sentences(p).reversed() {
                 let lower = sentence.lowercased()
-                if offerPhrases.contains(where: lower.contains) { return .offer(String(sentence.prefix(200))) }
+                if offers.found(in: lower) { return .offer(String(sentence.prefix(200))) }
             }
         }
         return .statement
@@ -395,6 +400,8 @@ enum Reply: Equatable {
         "paste ", "your pick", "waiting on you", "waiting for you", "still waiting", "still open", "todo", "to do:",
         "not yet", "follow-up", "follow up", "bescheid", "sag mir", "gib mir", "soll ich", "willst du", "möchtest du",
     ]
+
+    private static let offers = PhraseSearch(offerPhrases)
 
     private static func isTrailer(_ p: String) -> Bool {
         let l = p.lowercased().replacingOccurrences(of: "**", with: "")

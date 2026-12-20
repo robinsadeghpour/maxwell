@@ -90,7 +90,7 @@ final class AgentsProbe {
                 }
             }
             snap.entries[i].title = Transcripts.tabTitle(e.sessionId)
-            let path = Transcripts.defaultPath(sessionId: e.sessionId, cwd: e.cwd, account: account)
+            let path = Transcripts.find(sessionId: e.sessionId, cwd: e.cwd, account: account)
             let attrs = try? FileManager.default.attributesOfItem(atPath: path)
             snap.entries[i].used = (attrs?[.size] as? Int ?? 0) > 0
             let mtime = attrs?[.modificationDate] as? Date
@@ -156,13 +156,13 @@ final class DoneChecker {
 
     init(emit: @escaping (Event) -> Void) { self.emit = emit }
 
-    func check(_ s: Session) {
+    func check(_ s: Session, transcript: String?) {
         guard !inFlight.contains(s.id) else { return }
         inFlight.insert(s.id)
-        let id = s.id, cwd = s.cwd
+        let id = s.id
         queue.async { [weak self] in
             guard let self else { return }
-            let check = self.evaluate(cwd: cwd)
+            let check = self.evaluate(s, transcript: transcript)
             DispatchQueue.main.async {
                 self.inFlight.remove(id)
                 self.emit(.doneCheck(id, check))
@@ -171,24 +171,33 @@ final class DoneChecker {
     }
 
     /// `evaluate` on the checker's queue, handed back on main.
-    func evaluateNow(cwd: String, then: @escaping (DoneCheck) -> Void) {
+    func evaluateNow(_ s: Session, transcript: String?, then: @escaping (DoneCheck) -> Void) {
         queue.async {
-            let check = self.evaluate(cwd: cwd)
+            let check = self.evaluate(s, transcript: transcript)
             DispatchQueue.main.async { then(check) }
         }
     }
 
-    /// Worktree, unpushed commits and PR state for a folder. Blocking; call off the main thread.
+    /// Worktree, unpushed commits and PR state for a session's folder. Blocking; call off the main thread.
     /// Anything git or gh cannot answer stays nil or unknown, never a pass.
-    func evaluate(cwd: String) -> DoneCheck {
+    func evaluate(_ s: Session, transcript: String?) -> DoneCheck {
+        let cwd = s.cwd
         var check = DoneCheck(at: Date(), repo: false, dirtyFiles: nil, unpushed: nil, pr: .unknown("not checked"), branch: nil)
         let git = "/usr/bin/git"
-        guard ClaudeCLI.run(git, ["-C", cwd, "rev-parse", "--is-inside-work-tree"], timeout: 5).status == 0 else { return check }
+        let repo = ClaudeCLI.run(git, ["-C", cwd, "rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir", "--git-common-dir"], timeout: 5)
+        let dirs = repo.out.split(separator: "\n").map(String.init)
+        guard repo.status == 0, dirs.count == 3 else { return check }
         check.repo = true
         // Claude Code keeps worktrees in .claude/worktrees inside the repo: other sessions' checkouts, not
         // changes here. -uall lists untracked files one by one, so other files under .claude/ still count.
-        let status = ClaudeCLI.run(git, ["-C", cwd, "status", "--porcelain", "-uall", "--", ":/", ":(top,exclude).claude/worktrees"], timeout: 10)
-        if status.status == 0 { check.dirtyFiles = status.out.split(separator: "\n").count }
+        let status = ClaudeCLI.run(git, ["-C", cwd, "status", "--porcelain", "-z", "-uall", "--", ":/", ":(top,exclude).claude/worktrees"], timeout: 10)
+        if status.status == 0 {
+            let sharedCheckout = dirs[1] == dirs[2]
+            let began = sharedCheckout ? transcript.flatMap(Transcripts.beganAt).map { min($0, s.startedAt) } : nil
+            let files = UncommittedFiles.count(status.out, began: began) { UncommittedFiles.changedAt(dirs[0] + "/" + $0) }
+            check.dirtyFiles = files.own
+            check.olderDirtyFiles = files.older
+        }
         let branch = ClaudeCLI.run(git, ["-C", cwd, "branch", "--show-current"], timeout: 5).out.trimmingCharacters(in: .whitespacesAndNewlines)
         check.branch = branch.isEmpty ? nil : branch
         let base = ["main", "master"].first {
@@ -329,22 +338,11 @@ enum Transcripts {
         return nil
     }
 
-    private static let iso: ISO8601DateFormatter = {
+    static let iso: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return f
     }()
-
-    static func path(_ s: Session, account: Account?) -> String? {
-        if let t = s.transcriptPath { return t }
-        return account.map { defaultPath(sessionId: s.id, cwd: s.cwd, account: $0) }
-    }
-
-    /// Where Claude Code keeps a session's transcript: projects/<cwd with non-alphanumerics as "-">/<id>.jsonl.
-    static func defaultPath(sessionId: SessionID, cwd: String, account: Account) -> String {
-        let slug = String(cwd.map { $0.isASCII && ($0.isLetter || $0.isNumber) ? $0 : "-" })
-        return account.configDir.appendingPathComponent("projects/\(slug)/\(sessionId).jsonl").path
-    }
 
     /// What the viewer should show from one transcript line: a Markdown file the session wrote or
     /// named, or an artifact it published, opened or named. `reload` marks a republish.

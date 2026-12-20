@@ -585,11 +585,11 @@ final class MainWindowController: NSWindowController, SessionPaneDelegate, NSWin
         // Opening a session from another project switches the rail to it, so its row is in the list.
         let p = store.state.project(s, in: projects)
         if let sc = scope, sc != p { scope = p; UserDefaults.standard.set(p, forKey: "Maxwell.project") }
-        // A session Claude Code stopped while idle starts again only when you ask (Resume, ⌘R),
-        // so moving through the list doesn't wake every session it passes.
+        // A session you closed, or one Claude Code stopped while idle, starts again only when you ask
+        // (Reopen, Resume, ⌘R), so passing it in the list or its tab doesn't wake it.
         let resume = resuming.remove(id) != nil
         // On its way to another account it has no process to attach to until it starts there.
-        if case .background(let short) = s.reach, terminals[id] == nil, s.movingTo == nil, s.parkedAt == nil || resume, let a = store.state.account(s.accountId) {
+        if case .background(let short) = s.reach, terminals[id] == nil, s.movingTo == nil, resume || (s.parkedAt == nil && store.state.closed[id] == nil), let a = store.state.account(s.accountId) {
             if s.parkedAt != nil || s.phase == .ended, !s.cwd.isEmpty, !FileManager.default.fileExists(atPath: s.cwd) {
                 continueFromGoneFolder(s, account: a)
             } else {
@@ -636,6 +636,7 @@ final class MainWindowController: NSWindowController, SessionPaneDelegate, NSWin
     }
 
     func reattach(_ id: SessionID) {
+        if store.state.closed[id] != nil { store.reopened(id) }
         if let t = terminals.removeValue(forKey: id) { t.removeFromSuperview() }
         detached.remove(id)
         resuming.insert(id)

@@ -7,7 +7,10 @@ struct Wrap: Equatable {
     var note: String
 
     /// Reads only the last non-empty line; nil unless it starts with one of the three states.
-    static func parse(_ message: String) -> Wrap? {
+    static func parse(_ message: String) -> Wrap? { parsed.value(for: message, or: read) }
+    private static let parsed = ReplyMemo<Wrap?>()
+
+    private static func read(_ message: String) -> Wrap? {
         guard let line = lastLine(message) else { return nil }
         let clean = line.filter { !"*`".contains($0) }.drop { !$0.isLetter }
         for state in State.allCases {

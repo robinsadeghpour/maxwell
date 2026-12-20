@@ -26,7 +26,8 @@ branch names, and adds no check.
 
 - **Row badge:** `ACME-56 · In Progress`. Green when done, amber when a move is suggested. Click
   opens the ticket.
-- **Safe to close:** "Linear ticket done" passes when the ticket is Done, Canceled or Duplicate,
+- **Safe to close**, with `linear.wait-for-ticket = on` (off by default, because a ticket often
+  outlives the session): "Linear ticket done" passes when the ticket is Done, Canceled or Duplicate,
   fails otherwise, and is unknown when Linear couldn't be read in the last 10 minutes. Sessions
   without a ticket, or while not connected, get no check.
 - **Linear panel** (⌥⌘6, docked right; move it to the bottom from its ⋯ menu): suggested moves

@@ -67,6 +67,17 @@ struct ClosedSession: Equatable {
     var checks: [Check]
 }
 
+extension AppState {
+    /// A session you closed stays closed until it really runs again. A listing proves that only with a
+    /// process in it, and only when it was taken after the close: one already on its way still has the
+    /// process that was just stopped. Without a process it is a leftover record (Claude Code keeps a
+    /// stopped session with a scheduled wake-up in the list for good).
+    func staysClosed(_ e: AgentsSnapshot.Entry, listedAt: Date) -> Bool {
+        guard let c = closed[e.sessionId] else { return false }
+        return e.pid == nil || listedAt <= c.at
+    }
+}
+
 extension Reply {
     /// Stable key for a message: the judgment cache and false-safe records use it.
     static func hash(_ message: String) -> String {
@@ -98,12 +109,11 @@ extension AppState {
         let busySource = "Claude Code status + transcript"
         switch (s.phase, s.listedStatus, s.runningTasks) {
         case _ where s.parkedAt != nil: add(.idle, .pass, "not running: stopped while it waited", listing)
-        case (.working, _, _), (_, .busy?, _): add(.idle, .fail, s.waitingOn ?? "working", busySource)
+        case (.working, _, _), (_, .busy?, _): add(.idle, .fail, s.waitingOn ?? (s.onlyAgentsRun ? Self.tasksRunning(s.backgroundWork) : "working"), busySource)
         case (_, .waiting(let why)?, _): add(.idle, .fail, "waiting: \(why)", busySource)
         case (_, .shell?, _): add(.idle, .fail, "background shell running", busySource)
         case _ where (s.job?.work ?? 0) > 0:
-            let n = s.job!.work
-            add(.idle, .fail, "\(n) background task\(n == 1 ? "" : "s") running", "Claude Code job record")
+            add(.idle, .fail, Self.tasksRunning(s.backgroundWork), "Claude Code job record")
         case (_, nil, _): add(.idle, .unknown, "no status from a listing", busySource)
         case (_, _, nil): add(.idle, .unknown, "transcript not readable for background tasks", busySource)
         case (_, _, let tasks?) where !tasks.isEmpty:
@@ -114,23 +124,7 @@ extension AppState {
         if let at = s.hookSeenAt { add(.hooks, .pass, "last hook \(Reply.span(now.timeIntervalSince(at))) ago", "events.jsonl") }
         else { add(.hooks, .unknown, "no hook events from this session (started before install-hooks?)", "events.jsonl") }
 
-        let replySource = "last assistant message"
-        if !s.prompted {
-            add(.reply, .fail, "never prompted", replySource)
-        } else {
-            switch s.lastMessage.map(Reply.classify) {
-            case nil: add(.reply, .unknown, "no reply found", replySource)
-            case .question(let q)?: add(.reply, .fail, "asks: \(q)", replySource)
-            case .offer(let o)?: add(.reply, .fail, "leaves for you: \(o)", replySource)
-            case .limitHit?: add(.reply, .fail, "stopped at a usage limit", replySource)
-            case .statement?: add(.reply, .pass, "reports, asks and offers nothing", replySource)
-            }
-        }
-        if let w = s.lastMessage.flatMap(Wrap.parse) {
-            if w.state == .safe { add(.wrap, .pass, w.note.isEmpty ? "safe to close" : w.note, "session's status line") }
-            else { add(.wrap, .fail, w.state.rawValue + (w.note.isEmpty ? "" : " · " + w.note), "session's status line") }
-        }
-
+        replyChecks(s, into: &out)
         repoChecks(s, into: &out)
 
         if let m = mark(s) {
@@ -171,6 +165,33 @@ extension AppState {
         }
     }
 
+    /// What the last reply leaves: its wording, and the status line it ends with.
+    private func replyChecks(_ s: Session, into out: inout [Check]) {
+        func add(_ k: Check.Kind, _ o: Check.Outcome, _ detail: String, _ source: String) { out.append(Check(kind: k, outcome: o, detail: detail, source: source)) }
+        let replySource = "last assistant message"
+        let wrap = s.lastMessage.flatMap(Wrap.parse)
+        if !s.prompted {
+            add(.reply, .fail, "never prompted", replySource)
+        } else if wrap?.state == .safe {
+            // "If you want, I can…" above a Safe to close line is a courtesy: the session knows nothing is left.
+            add(.reply, .pass, "its status line says nothing is left", replySource)
+        } else {
+            switch s.lastMessage.map(Reply.classify) {
+            case nil: add(.reply, .unknown, "no reply found", replySource)
+            case .question(let q)?: add(.reply, .fail, "asks: \(q)", replySource)
+            case .offer(let o)?: add(.reply, .fail, "leaves for you: \(o)", replySource)
+            case .limitHit?: add(.reply, .fail, "stopped at a usage limit", replySource)
+            case .statement?: add(.reply, .pass, "reports, asks and offers nothing", replySource)
+            }
+        }
+        if let w = wrap {
+            if w.state == .safe { add(.wrap, .pass, w.note.isEmpty ? "safe to close" : w.note, "session's status line") }
+            else { add(.wrap, .fail, w.state.rawValue + (w.note.isEmpty ? "" : " · " + w.note), "session's status line") }
+        }
+    }
+
+    private static func tasksRunning(_ n: Int) -> String { "\(n) background task\(n == 1 ? "" : "s") running" }
+
     private func repoChecks(_ s: Session, into out: inout [Check]) {
         func add(_ k: Check.Kind, _ o: Check.Outcome, _ detail: String, _ source: String) { out.append(Check(kind: k, outcome: o, detail: detail, source: source)) }
         guard let c = s.doneCheck else {
@@ -188,6 +209,9 @@ extension AppState {
         }
         switch c.dirtyFiles {
         case nil: add(.worktree, .unknown, "git status failed", "git status \(when)")
+        case 0? where c.olderDirtyFiles > 0:
+            let n = c.olderDirtyFiles
+            add(.worktree, .pass, "nothing from this session; \(n) uncommitted file\(n == 1 ? " was" : "s were") there before it", "git status \(when)")
         case 0?: add(.worktree, .pass, "clean", "git status \(when)")
         case let n?: add(.worktree, .fail, "\(n) uncommitted", "git status \(when)")
         }

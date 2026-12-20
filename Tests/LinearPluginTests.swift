@@ -20,7 +20,7 @@ func linearPluginTests() {
                           secrets: MemorySecrets(), version: "test")
     var st = safe
     host.apply = { evs in st = evs.reduce(into: st) { reduce(into: &$0, $1) } }
-    host.reload(Config.parse("account = work ~/.claude\n"))
+    host.reload(Config.parse("account = work ~/.claude\nlinear.wait-for-ticket = on\n"))
     pump { host.status["linear"]?.isRunning == true && host.status["linear"]?.reported == .ok }
     check(host.status["linear"]?.line == "Connected as Sam Example, dry run", "the plugin connects on fixtures, in dry run (\(host.status["linear"]?.line ?? "-"))")
 

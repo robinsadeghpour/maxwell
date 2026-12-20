@@ -6,6 +6,13 @@
 <atom:link href="https://www.runmaxwell.com/changelog/rss.xml" rel="self" type="application/rss+xml"/>
 <description>New features, fixes and improvements in Maxwell.</description>
 <item>
+<title>Closed sessions stay closed, and Safe to close fills up</title>
+<link>https://www.runmaxwell.com/changelog/2026-12-20-closed-stays-closed</link>
+<guid>https://www.runmaxwell.com/changelog/2026-12-20-closed-stays-closed</guid>
+<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+<description>A session that says it&amp;rsquo;s safe to close now lands in &lt;strong&gt;Safe to close&lt;/strong&gt; when its own work is done. In a checkout many sessions share, files left uncommitted since before the session began no longer hold it back, and neither does a courtesy like &amp;ldquo;if you want, I can&amp;hellip;&amp;rdquo; above the line. Open Linear tickets no longer hold it back either; &lt;code&gt;linear.wait-for-ticket = on&lt;/code&gt; brings that back.&lt;h4&gt;Fixes and improvements&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;Fixed closed sessions coming back by themselves. Claude Code keeps a stopped session with a scheduled wake-up in its list, and Maxwell took that for a running one&lt;/li&gt;&lt;li&gt;A closed session no longer starts again when its tab or a notification is opened. It shows its last reply, and Reopen starts it&lt;/li&gt;&lt;li&gt;Closing a session that waits for its usage limit also cancels the &quot;continue&quot; it was waiting to send&lt;/li&gt;&lt;li&gt;A session whose turn is over while a helper agent is still open now shows what the turn left (Needs you, Your turn) instead of Working&lt;/li&gt;&lt;li&gt;Sessions that moved into a worktree keep their last reply and background tasks&lt;/li&gt;&lt;li&gt;With a long history Maxwell starts in about half the time, and the window stays quick with many sessions open: each reply is read once, not on every event&lt;/li&gt;&lt;li&gt;Maxwell --help prints its commands instead of starting a second app&lt;/li&gt;&lt;/ul&gt;</description>
+</item>
+<item>
 <title>Limited sessions continue on their own</title>
 <link>https://www.runmaxwell.com/changelog/2026-12-18-auto-continue</link>
 <guid>https://www.runmaxwell.com/changelog/2026-12-18-auto-continue</guid>

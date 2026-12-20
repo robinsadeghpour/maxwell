@@ -34,7 +34,17 @@
 <div class="band"><div class="frame"><i class="x l"></i><i class="x r"></i><header class="ph">
   <div><h1>Changelog</h1><p>New features, fixes and improvements in Maxwell. Installed copies offer each release as Restart to update.</p></div>
   <div class="subs"><a class="pill" href="/changelog/rss.xml"><svg aria-hidden="true"><use href="#rss"/></svg>RSS</a><a class="pill" href="https://github.com/robinsadeghpour/maxwell/releases"><svg aria-hidden="true"><use href="#gh"/></svg>Releases</a></div>
-</header></div></div><div class="band"><div class="frame"><i class="x l"></i><i class="x r"></i><section class="entry" id="2026-12-18-auto-continue">
+</header></div></div><div class="band"><div class="frame"><i class="x l"></i><i class="x r"></i><section class="entry" id="2026-12-20-closed-stays-closed">
+  <aside><div><time datetime="2026-12-20">Dec 20, 2026</time><span class="ver">v0.1.89</span></div></aside>
+  <article>
+    <h2><a href="/changelog/2026-12-20-closed-stays-closed">Closed sessions stay closed, and Safe to close fills up</a></h2>
+    
+    <div class="prose">A session that says it&rsquo;s safe to close now lands in <strong>Safe to close</strong> when its own work is done. In a checkout many sessions share, files left uncommitted since before the session began no longer hold it back, and neither does a courtesy like &ldquo;if you want, I can&hellip;&rdquo; above the line. Open Linear tickets no longer hold it back either; <code>linear.wait-for-ticket = on</code> brings that back.</div>
+    
+    <div class="fixes"><h4>Fixes and improvements</h4><ul><li><span>Fixed closed sessions coming back by themselves. Claude Code keeps a stopped session with a scheduled wake-up in its list, and Maxwell took that for a running one</span></li><li><span>A closed session no longer starts again when its tab or a notification is opened. It shows its last reply, and Reopen starts it</span></li><li><span>Closing a session that waits for its usage limit also cancels the "continue" it was waiting to send</span></li><li><span>A session whose turn is over while a helper agent is still open now shows what the turn left (Needs you, Your turn) instead of Working</span></li><li><span>Sessions that moved into a worktree keep their last reply and background tasks</span></li><li><span>With a long history Maxwell starts in about half the time, and the window stays quick with many sessions open: each reply is read once, not on every event</span></li><li><span>Maxwell --help prints its commands instead of starting a second app</span></li></ul></div>
+  </article>
+</section></div></div>
+<div class="band"><div class="frame"><i class="x l"></i><i class="x r"></i><section class="entry" id="2026-12-18-auto-continue">
   <aside><div><time datetime="2026-12-18">Dec 18, 2026</time><span class="ver">v0.1.87 – v0.1.88</span></div></aside>
   <article>
     <h2><a href="/changelog/2026-12-18-auto-continue">Limited sessions continue on their own</a></h2>

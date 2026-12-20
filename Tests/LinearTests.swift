@@ -61,8 +61,11 @@ func linearTests() {
     check(LinearRules.check(issueId: "ENG-12", issue: started, error: nil, fetchedAt: now, now: now, hasKey: false, connected: false) == nil, "no key: no check at all, so it never blocks")
     check(LinearRules.check(issueId: "ENG-30", issue: done, error: nil, fetchedAt: now, now: now, hasKey: true, connected: false)?["outcome"] as? String == "unknown", "a key but no connection: unknown, even for a ticket last seen done")
     check(LinearRules.check(issueId: "ENG-30", issue: done, error: "offline", fetchedAt: now, now: now, hasKey: true, connected: true)?["outcome"] as? String == "unknown", "a failed read is unknown even with a fresh cache")
-    let a = LinearRules.annotation(session(branch: "robin/eng-12-x"), issueId: "ENG-12", issue: started, error: nil, fetchedAt: now, now: now, hasKey: true, connected: true, pending: [])
+    let a = LinearRules.annotation(session(branch: "robin/eng-12-x"), issueId: "ENG-12", issue: started, error: nil, fetchedAt: now, now: now, hasKey: true, connected: true, waitsForTicket: false, pending: [])
     check(((a["badges"] as? [[String: Any]])?.first?["text"] as? String) == "ENG-12 · In Progress", "the row badge says the ticket and its status")
+    check(a["checks"] == nil, "an open ticket doesn't hold the session back unless you ask for that")
+    let waits = LinearRules.annotation(session(branch: "robin/eng-12-x"), issueId: "ENG-12", issue: started, error: nil, fetchedAt: now, now: now, hasKey: true, connected: true, waitsForTicket: true, pending: [])
+    check(((waits["checks"] as? [[String: Any]])?.first?["outcome"] as? String) == "fail", "wait-for-ticket = on: an open ticket holds it back")
 
     // The panel: all tickets by status, each with its sessions' state.
     let sA = LinearSession(["id": "a", "title": "email draft", "group": "needsYou", "phase": "needsYou", "lastEventAt": ""])!

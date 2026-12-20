@@ -2,7 +2,11 @@ import Foundation
 
 /// `Maxwell <command>` from a shell. Returns nil when the arguments ask for the app.
 func runCLI(_ args: [String]) -> Int32? {
-    guard let cmd = args.dropFirst().first, !cmd.hasPrefix("-") else { return nil }
+    guard let cmd = args.dropFirst().first else { return nil }
+    let usage = "usage: Maxwell [install-hooks | uninstall-hooks | accounts | state [--no-judge] | watch [name prefix]]"
+    // Asking for help must not start a second app beside the running one.
+    if ["-h", "--help"].contains(cmd) { print(usage); return 0 }
+    guard !cmd.hasPrefix("-") else { return nil }
     let config = Config.load()
     do {
         switch cmd {
@@ -42,7 +46,7 @@ func runCLI(_ args: [String]) -> Int32? {
         case "state":
             StateAudit.state(args: args, config: config)
         default:
-            FileHandle.standardError.write("usage: Maxwell [install-hooks | uninstall-hooks | accounts | state [--no-judge] | watch [name prefix]]\n".data(using: .utf8)!)
+            FileHandle.standardError.write(Data((usage + "\n").utf8))
             return 2
         }
         return 0

@@ -29,6 +29,17 @@
       "help": "Suggest asks before moving a ticket. Auto moves it, and comments when a PR opens. Off never touches tickets."
     },
     {
+      "key": "wait-for-ticket",
+      "title": "Safe to close waits for the ticket",
+      "type": "choice",
+      "choices": [
+        "off",
+        "on"
+      ],
+      "default": "off",
+      "help": "On keeps a session out of Safe to close until its ticket is Done, Canceled or Duplicate. Off shows the ticket's status and leaves the verdict to the session."
+    },
+    {
       "key": "writes",
       "title": "Writes",
       "type": "choice",

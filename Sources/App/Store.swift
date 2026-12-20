@@ -82,7 +82,7 @@ final class Store {
         for (id, s) in state.sessions {
             let old = before.sessions[id]?.phase
             // A repo check older than the last activity is unknown; take a new one.
-            if s.phase == .yourTurn, !s.isCloud, old != .yourTurn || (s.doneCheck.map { $0.at < s.lastEventAt } ?? true) { doneChecker.check(s) }
+            if s.phase == .yourTurn, !s.isCloud, old != .yourTurn || (s.doneCheck.map { $0.at < s.lastEventAt } ?? true) { checkRepo(s) }
             if case .needsYou = s.phase, !(old.map { if case .needsYou = $0 { return true }; return false } ?? false) {
                 announceLater(id, needsYou: true)
             }
@@ -209,10 +209,12 @@ final class Store {
     }
 
     func recheckAll() {
-        for s in state.sessions.values where s.phase == .yourTurn { doneChecker.check(s) }
+        for s in state.sessions.values where s.phase == .yourTurn { checkRepo(s) }
         scanHints()
         syncPlugins()
     }
+
+    private func checkRepo(_ s: Session) { doneChecker.check(s, transcript: Transcripts.path(s, account: state.account(s.accountId))) }
 
     /// Looks again (in the background) at where each live session's work goes.
     func scanHints() {
@@ -510,7 +512,7 @@ final class Store {
             guard let self else { return }
             guard let snap else { return then(nil) }
             self.apply([.agents(snap)])
-            self.doneChecker.evaluateNow(cwd: s.cwd) { check in
+            self.doneChecker.evaluateNow(s, transcript: Transcripts.path(s, account: account)) { check in
                 self.apply([.doneCheck(s.id, check)])
                 // Plugins with a check here look again too; one that doesn't answer leaves it unknown.
                 // Before asking, so this session's own latest state goes out, not the queued copy.
@@ -543,6 +545,8 @@ final class Store {
             DispatchQueue.main.async {
                 guard let self else { return }
                 guard r.status == 0 else { return then(.failed((r.err + r.out).trimmingCharacters(in: .whitespacesAndNewlines))) }
+                // A "continue" still waiting for the limit to lift would start it again.
+                self.cancelResume(s.id)
                 self.record(MaxwellRecord.closed(s, checks: checks))
                 self.agents?.refresh(a.id)
                 then(.closed)
