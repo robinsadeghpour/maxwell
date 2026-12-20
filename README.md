@@ -79,7 +79,8 @@ Closing a session that's still working, or that's waiting on you, costs you work
 5. **You see the evidence.** Each safe session lists every check and where its result came from. "Close all safe" covers the open project, leaves pinned sessions alone, and shows the list first.
 6. **Checked again at the moment of closing.** If anything changed, that session is skipped.
 7. **Closing never deletes.** Maxwell only runs `claude stop`, which keeps the conversation. Undo for 10 seconds, and reopen anything from Recently closed for 7 days. You can close any session yourself too, from its right-click menu or ⇧⌘⌫. If it isn't safe yet, Maxwell says what's still open and asks first.
-8. **"Not safe" teaches it.** Mark a wrong call and it becomes a test case, so the mistake can't repeat.
+8. **It can close them for you.** With `auto-close = 10m`, a session that says **Safe to close** and passes every check closes by itself after ten quiet minutes. The open one, pinned ones and ones you reopened stay. Off by default.
+9. **"Not safe" teaches it.** Mark a wrong call and it becomes a test case, so the mistake can't repeat.
 
 Run `Maxwell state` to audit every session and see which check holds each one back.
 
@@ -178,6 +179,7 @@ project-pin = Acme            # projects kept on the rail, in order
 rail = auto                   # auto slides in at the left edge, shown keeps it visible
 project-logo-style = engraved # engraved | pixel | monogram
 idle-after = 24h              # quiet time before a stopped session folds into Idle
+auto-close = off              # 10m: finished sessions close by themselves after that much quiet
 judge = on                    # off skips the model read, so nothing is ever safe
 wrap-line = on                # sessions end each reply with a status line Maxwell reads
 notify = true

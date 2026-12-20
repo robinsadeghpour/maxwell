@@ -5,6 +5,17 @@ import { k } from "./build-helpers.mjs";
 
 export default [
   {
+    slug: "2026-12-20-auto-close",
+    date: "2026-12-20",
+    versions: "0.1.90",
+    title: "Finished sessions close themselves",
+    figure: "",
+    body: `Set <strong>Settings › General › Close finished sessions after</strong> to 10 minutes, and a session that ends in <strong>Safe to close</strong> and passes every check closes by itself once it has been quiet that long. A session that handed its work to another one closes the same way. The session you have open, pinned ones and ones you reopened stay, and <strong>Recently closed</strong> brings any back for 7 days. Off until you turn it on.`,
+    fixes: [
+      "Settings now shows 24h as the chosen time for moving quiet sessions to Idle",
+    ],
+  },
+  {
     slug: "2026-12-20-closed-stays-closed",
     date: "2026-12-20",
     versions: "0.1.89",

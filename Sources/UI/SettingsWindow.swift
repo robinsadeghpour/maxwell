@@ -583,7 +583,9 @@ final class SettingsView: MXView {
 
     private var c: Config { model.config }
     private func set(_ k: String, _ v: String) { onSet?(k, v) }
-    private func hours(_ d: TimeInterval) -> String { d.truncatingRemainder(dividingBy: 86400) == 0 && d >= 86400 ? "\(Int(d / 86400))d" : "\(Int(d / 3600))h" }
+    private func hours(_ d: TimeInterval) -> String { d.truncatingRemainder(dividingBy: 86400) == 0 && d >= 2 * 86400 ? "\(Int(d / 86400))d" : "\(Int(d / 3600))h" }
+
+    private func quiet(_ d: TimeInterval?) -> String { d.map { $0 < 3600 ? "\(Int($0 / 60))m" : hours($0) } ?? "off" }
 
     private func general() {
         form.header("Updates")
@@ -607,6 +609,8 @@ final class SettingsView: MXView {
         form.header("Sessions")
         form.toggle("Name sessions automatically", c.autoTitles, note: "Titles each session after what it's working on, with Haiku when Claude's own title says little. Off: a session keeps the name you give it (/rename or Rename…).") { [weak self] in self?.set("auto-titles", $0 ? "on" : "off") }
         form.toggle("Ask before closing unfinished sessions", c.confirmClose, note: "Closing a session that isn't safe to close says what is still open first. Off: it closes at once. Undo and Recently closed bring it back either way.") { [weak self] in self?.set("confirm-close", $0 ? "on" : "off") }
+        form.choice("Close finished sessions after", [("off", "Never"), ("10m", "10m"), ("1h", "1h"), ("8h", "8h")], current: quiet(c.autoClose),
+                    note: "Only ones that say Safe to close and pass every check. The open one, pinned and reopened ones stay.") { [weak self] in self?.set("auto-close", $0) }
         form.toggle("Skip permission prompts", c.skipPermissions, note: "Sessions Maxwell starts or brings in run with --dangerously-skip-permissions, so Claude edits files and runs commands without asking. Off: Claude asks as usual.") { [weak self] in self?.set("skip-permissions", $0 ? "on" : "off") }
         form.choice("Move quiet sessions to Idle after", [("12h", "12h"), ("24h", "24h"), ("2d", "2d"), ("7d", "7d")], current: hours(c.idleAfter),
                     note: "Idle is folded away at the bottom of the list. Nothing is stopped.") { [weak self] in self?.set("idle-after", $0) }

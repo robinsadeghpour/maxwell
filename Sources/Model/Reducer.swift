@@ -55,7 +55,8 @@ func reduce(into s: inout AppState, _ event: Event) {
         // Hooks alone never say a session is a background one; the record does, so it can attach again.
         if case .background = c.session.reach { s.sessions[c.session.id]?.reach = c.session.reach }
 
-    case .reopened(let id, _):
+    case .reopened(let id, let at):
+        s.reopenedAt[id] = at
         // A session closed in an earlier run is known only from its record; keep it so it can attach.
         if let c = s.closed[id] {
             if s.sessions[id] == nil { s.sessions[id] = c.session }

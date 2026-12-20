@@ -285,6 +285,8 @@ struct AppState: Equatable {
     var judgments: [String: Judgment] = [:]
     /// Sessions Maxwell stopped, for Undo and Recently closed.
     var closed: [SessionID: ClosedSession] = [:]
+    /// When you last reopened a closed session: auto-close leaves it alone until it takes another turn.
+    var reopenedAt: [SessionID: Date] = [:]
     /// Sessions you moved to another project than their folder's.
     var moved: [SessionID: String] = [:]
     /// The project a session's transcript points at, from the background scan.
