@@ -86,6 +86,7 @@ final class MainWindowController: NSWindowController, SessionPaneDelegate, NSWin
     weak var focusBeforeFill: NSView?
     var pendingKeyboard: (target: KeyboardTarget, from: NSResponder?)?
     private(set) lazy var autoContinue = AutoContinue(window: self)
+    private lazy var autoCloser = AutoCloser(window: self)
 
     init(store: Store) {
         self.store = store
@@ -197,7 +198,7 @@ final class MainWindowController: NSWindowController, SessionPaneDelegate, NSWin
         }
         // A relative link in a rendered file opens in the viewer, in the preview tab.
         root.viewerPane.viewer.onFileLink = { [weak self] url in self?.show(.file(url), for: self?.current, keep: false) }
-        store.onChange = { [weak self] in self?.render($0); self?.voice.sessionsChanged(); self?.releaseVoiceTerminals(); self?.autoContinue.review() }
+        store.onChange = { [weak self] in self?.render($0); self?.voice.sessionsChanged(); self?.releaseVoiceTerminals(); self?.autoContinue.review(); self?.autoCloser.review() }
         store.onViewerItem = { [weak self] id, item, reload in self?.itemSeen(id, item, reload: reload) }
         root.viewerPane.viewer.artifact.onOpenExternal = { [weak self] url, a in self?.openExternally(url, account: a) }
         root.viewerPane.viewer.artifact.onArtifactLink = { [weak self] l in self?.show(.artifact(l, title: nil), for: self?.current, keep: false) }

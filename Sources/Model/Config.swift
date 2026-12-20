@@ -63,6 +63,8 @@ struct Config: Equatable {
     /// Closing a session that isn't safe to close asks first and says what is still open.
     /// Off: it closes at once, with the same Undo.
     var confirmClose = true
+    /// Finished sessions close by themselves after this much quiet (`AutoClose`). Nil: never.
+    var autoClose: TimeInterval?
     /// Voice mode (docs/voice.md): its shortcuts work, and it says which session needs you.
     var voice = false
     /// What voice mode calls you: "Hey Ada." Empty: no greeting by name.
@@ -170,6 +172,7 @@ struct Config: Equatable {
             case "skip-permissions": c.skipPermissions = !["off", "false"].contains(value)
             case "auto-titles": c.autoTitles = !["off", "false"].contains(value)
             case "confirm-close": c.confirmClose = !["off", "false"].contains(value)
+            case "auto-close": c.autoClose = ["on", "true"].contains(value) ? AutoClose.defaultQuiet : duration(value).flatMap { $0 > 0 ? $0 : nil }
             case "voice": c.voice = ["on", "true"].contains(value)
             case "voice-name": c.voiceName = value
             case "voice-language": if !value.isEmpty { c.voiceLanguage = value }
@@ -312,6 +315,9 @@ struct Config: Equatable {
     # Closing a session that isn't safe to close asks first and says what is still open.
     # off = it closes at once; Undo and Recently closed still bring it back.
     confirm-close = on
+    # A session that ends in Safe to close, and passes every check, closes by itself after this much
+    # quiet (10m, 1h). Not the one you have open, a pinned one or one you reopened. off = never.
+    auto-close = off
     # Voice mode: Maxwell says which session needs you and types your spoken reply into it.
     # Hearing happens on this Mac. Settings › Voice has the rest, and the ElevenLabs key.
     # voice = on

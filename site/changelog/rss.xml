@@ -6,6 +6,13 @@
 <atom:link href="https://www.runmaxwell.com/changelog/rss.xml" rel="self" type="application/rss+xml"/>
 <description>New features, fixes and improvements in Maxwell.</description>
 <item>
+<title>Finished sessions close themselves</title>
+<link>https://www.runmaxwell.com/changelog/2026-12-20-auto-close</link>
+<guid>https://www.runmaxwell.com/changelog/2026-12-20-auto-close</guid>
+<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+<description>Set &lt;strong&gt;Settings › General › Close finished sessions after&lt;/strong&gt; to 10 minutes, and a session that ends in &lt;strong&gt;Safe to close&lt;/strong&gt; and passes every check closes by itself once it has been quiet that long. A session that handed its work to another one closes the same way. The session you have open, pinned ones and ones you reopened stay, and &lt;strong&gt;Recently closed&lt;/strong&gt; brings any back for 7 days. Off until you turn it on.&lt;h4&gt;Fixes and improvements&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;Settings now shows 24h as the chosen time for moving quiet sessions to Idle&lt;/li&gt;&lt;/ul&gt;</description>
+</item>
+<item>
 <title>Closed sessions stay closed, and Safe to close fills up</title>
 <link>https://www.runmaxwell.com/changelog/2026-12-20-closed-stays-closed</link>
 <guid>https://www.runmaxwell.com/changelog/2026-12-20-closed-stays-closed</guid>

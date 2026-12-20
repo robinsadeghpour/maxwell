@@ -39,8 +39,9 @@ struct Wrap: Equatable {
     **Safe to close** · <what was done, a few words>
     **Not done** · <what is still open, and what it waits on>
     **Needs you** · <the one thing you need from the user>
-    Say Safe to close only when nothing is left: changes merged or not needed, nothing uncommitted or unpushed, no follow-up promised. Examples:
+    Say Safe to close only when nothing is left: changes merged or not needed, nothing uncommitted or unpushed, no follow-up promised. Work another running session took over is not left here: name that session. Examples:
     **Safe to close** · v0.1.17 shipped, worktree removed
+    **Safe to close** · handed to checkout-fix-2
     **Not done** · PR #25 waiting on CI
     **Needs you** · pick a name for the setting
 

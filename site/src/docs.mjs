@@ -110,6 +110,7 @@ export const pages = {
 <h2>Close sessions</h2>
 <p>${k("⇧ ⌘ X")} closes every safe session in the project you're in (every project under All projects), except pinned ones. It shows the list and asks first. ${k("⇧ ⌘ ⌫")} closes the selected session: at once when it's safe, otherwise after saying what's still open.</p>
 <p>${k("⌘ Z")} undoes a close for 10 seconds. Anything closed in the last 7 days can be reopened from <strong>Recently closed</strong>.</p>
+<p>Finished sessions can close by themselves: <strong>Settings › General › Close finished sessions after</strong>, or <code>auto-close = 10m</code>. Maxwell then closes a session once it has ended its reply with <strong>Safe to close</strong>, passes every check and has been quiet that long. That includes a session that handed its work to another one. The session you have open, pinned ones and ones you reopened stay. It is off until you turn it on.</p>
 <h2>Plugin checks</h2>
 <p>Plugins can add checks, and the same rules apply. A plugin that isn't running can't vouch, so its checks turn unknown. A check from before the session's last activity doesn't count. The Linear plugin can add "Linear ticket done". The Slack plugin adds "Replied on Slack" to sessions started from a message.</p>
 <h2>Tune it</h2>
@@ -483,6 +484,7 @@ judge = on                    <span class="c"># off skips the model read, so not
 skip-permissions = on         <span class="c"># off keeps Claude's own permission mode</span>
 auto-titles = on              <span class="c"># off: sessions keep the names you give them</span>
 confirm-close = on            <span class="c"># off: an unfinished session closes without asking</span>
+auto-close = off              <span class="c"># 10m, 1h: finished sessions close by themselves after that much quiet</span>
 voice = off                   <span class="c"># on: voice mode, ⌃⌥M from any app</span>
 voice-name = Ada              <span class="c"># what voice mode calls you</span>
 voice-language = en-US        <span class="c"># the language it hears: en-US, en-GB, de-DE</span>

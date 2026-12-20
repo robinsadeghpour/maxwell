@@ -24,6 +24,7 @@ app-icon = auto               # auto | light | dark | paper | graphite | light-e
 idle-after = 24h              # stopped sessions quiet this long fold into Idle (24h, 90m, 2d)
 judge = on                    # off: no model read, so nothing is ever safe to close
 confirm-close = on            # off: a session that isn't safe to close closes without asking
+auto-close = off              # 10m, 1h: a session that says Safe to close and passes every check closes after this much quiet
 voice = off                   # on: voice mode (docs/voice.md), ⌃⌥M from any app
 # voice-name = Ada            # what voice mode calls you; unset: no greeting by name
 voice-language = en-US        # the one language it hears: en-US | en-GB | de-DE

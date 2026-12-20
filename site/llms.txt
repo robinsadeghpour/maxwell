@@ -39,6 +39,7 @@
 
 ## Changelog
 
+- [Finished sessions close themselves](https://www.runmaxwell.com/changelog/2026-12-20-auto-close) (2026-12-20, v0.1.90)
 - [Closed sessions stay closed, and Safe to close fills up](https://www.runmaxwell.com/changelog/2026-12-20-closed-stays-closed) (2026-12-20, v0.1.89)
 - [Limited sessions continue on their own](https://www.runmaxwell.com/changelog/2026-12-18-auto-continue) (2026-12-18, v0.1.87 – 0.1.88)
 - [Resume works after /resume, and tabs stay open](https://www.runmaxwell.com/changelog/2026-12-02-resume-and-tabs) (2026-12-02, v0.1.86)
