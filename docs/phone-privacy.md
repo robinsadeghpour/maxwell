@@ -1,8 +1,8 @@
 # Privacy: Maxwell for iPhone
 
-Last updated: 19 November 2026 (Live Activity)
+Last updated: 27 December 2026 (the app's new name)
 
-This covers the iPhone app "Maxwell for Claude Code". It works with Maxwell on your Mac and shows your Claude Code sessions on your phone. The app is made by Robin Sadeghpour. How it talks to the Mac is described in [phone.md](phone.md).
+This covers the iPhone app "Maxwell: Coding Agent Remote". It works with Maxwell on your Mac and shows your coding sessions on your phone. The app is made by Robin Sadeghpour, independently; it isn't made or endorsed by Anthropic. How it talks to the Mac is described in [phone.md](phone.md).
 
 ## In short
 
