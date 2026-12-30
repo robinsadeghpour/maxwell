@@ -5,6 +5,15 @@ import { k } from "./build-helpers.mjs";
 
 export default [
   {
+    slug: "2026-12-30-coordination",
+    date: "2026-12-30",
+    versions: "0.1.91",
+    title: "See where sessions overlap",
+    figure: "",
+    body: `Maxwell shows when Claude Code and Codex are changing the same file, even in different Git worktrees. Turn on <strong>Settings › Plugins › Coordination</strong> for the panel and session badges. The <a href="/docs/coordination/">optional hooks</a> warn the agent before an edit. Nothing gets locked. The <code>mx</code> command also works with Maxwell closed.`,
+    fixes: [],
+  },
+  {
     slug: "2026-12-20-auto-close",
     date: "2026-12-20",
     versions: "0.1.90",

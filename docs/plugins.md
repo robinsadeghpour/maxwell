@@ -4,7 +4,7 @@ A plugin adds a tool to Maxwell: Linear, Slack, your own. It runs as its own pro
 language, and talks to Maxwell with JSON lines over stdin and stdout. A plugin that crashes or
 hangs is shown as stopped, with a Restart button. It can't take Maxwell down.
 
-Protocol version: **1**. Status: the first two plugins (Linear, Slack) are being built against it.
+Protocol version: **1**. Linear, Slack and [Coordination](../plugins/coordination/README.md) use this version.
 Changes are listed in the changelog at the end.
 
 ## What a plugin is
@@ -23,7 +23,7 @@ Maxwell looks in two places, user plugins first:
 2. `Maxwell.app/Contents/Resources/plugins/<id>/` (the plugins that ship with Maxwell)
 
 A user plugin with the same id replaces the bundled one. Installing is copying the folder in.
-The plugins that ship with Maxwell (Slack, Linear) stay off until you turn them on in Settings ›
+The plugins that ship with Maxwell (Slack, Linear, Coordination) stay off until you turn them on in Settings ›
 Plugins; a plugin you install yourself is on.
 Maxwell picks it up without a restart.
 

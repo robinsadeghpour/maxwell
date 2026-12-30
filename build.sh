@@ -41,6 +41,7 @@ if [[ ${1:-} == test ]]; then
   python3 -I scripts/check-standard.py
   mkdir -p build
   plugins/slack/build.sh test
+  plugins/coordination/build.sh test
   swiftc -swift-version 5 -o build/linear-plugin plugins/sdk/MaxwellPlugin.swift plugins/linear/*.swift
   swiftc -swift-version 5 -o build/reducer-tests Sources/Model/*.swift Sources/Plugins/*.swift Sources/UI/{ProjectLogo,Theme,IconArt,PanelLayout,LineWrap,KeyboardHome}.swift Sources/App/TerminalHosts.swift Sources/ClaudeCode/SessionOwner.swift Sources/Install/*.swift \
     plugins/linear/{LinearCore,LinearAPI}.swift Tests/*.swift
@@ -76,6 +77,7 @@ mkdir -p "$APP/Contents/Resources/plugins/linear"
 cp plugins/linear/{plugin.json,icon.svg} "$APP/Contents/Resources/plugins/linear/"
 swiftc -O -swift-version 5 -target arm64-apple-macos14.0 -o "$APP/Contents/Resources/plugins/linear/linear" plugins/sdk/MaxwellPlugin.swift plugins/linear/*.swift
 cp -R "$(plugins/slack/build.sh)" "$APP/Contents/Resources/plugins/slack"
+cp -R "$(plugins/coordination/build.sh)" "$APP/Contents/Resources/plugins/coordination"
 # Ghostty finds its shell integration + terminfo next to the binary (Contents/Resources/{ghostty,terminfo}).
 cp -R vendor/ghostty/zig-out/share/ghostty "$APP/Contents/Resources/ghostty"
 cp -R vendor/ghostty/zig-out/share/terminfo "$APP/Contents/Resources/terminfo"

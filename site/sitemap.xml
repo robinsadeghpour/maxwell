@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://www.runmaxwell.com/</loc></url>
 <url><loc>https://www.runmaxwell.com/changelog</loc></url>
+<url><loc>https://www.runmaxwell.com/changelog/2026-12-30-coordination</loc><lastmod>2026-12-30</lastmod></url>
 <url><loc>https://www.runmaxwell.com/changelog/2026-12-20-auto-close</loc><lastmod>2026-12-20</lastmod></url>
 <url><loc>https://www.runmaxwell.com/changelog/2026-12-20-closed-stays-closed</loc><lastmod>2026-12-20</lastmod></url>
 <url><loc>https://www.runmaxwell.com/changelog/2026-12-18-auto-continue</loc><lastmod>2026-12-18</lastmod></url>
@@ -71,6 +72,7 @@
 <url><loc>https://www.runmaxwell.com/docs/accounts</loc></url>
 <url><loc>https://www.runmaxwell.com/docs/appearance</loc></url>
 <url><loc>https://www.runmaxwell.com/docs/voice</loc></url>
+<url><loc>https://www.runmaxwell.com/docs/coordination</loc></url>
 <url><loc>https://www.runmaxwell.com/docs/linear</loc></url>
 <url><loc>https://www.runmaxwell.com/docs/slack</loc></url>
 <url><loc>https://www.runmaxwell.com/docs/write-a-plugin</loc></url>

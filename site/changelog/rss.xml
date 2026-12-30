@@ -6,6 +6,13 @@
 <atom:link href="https://www.runmaxwell.com/changelog/rss.xml" rel="self" type="application/rss+xml"/>
 <description>New features, fixes and improvements in Maxwell.</description>
 <item>
+<title>See where sessions overlap</title>
+<link>https://www.runmaxwell.com/changelog/2026-12-30-coordination</link>
+<guid>https://www.runmaxwell.com/changelog/2026-12-30-coordination</guid>
+<pubDate>Wed, 30 Dec 2026 12:00:00 GMT</pubDate>
+<description>Maxwell shows when Claude Code and Codex are changing the same file, even in different Git worktrees. Turn on &lt;strong&gt;Settings › Plugins › Coordination&lt;/strong&gt; for the panel and session badges. The &lt;a href=&quot;/docs/coordination/&quot;&gt;optional hooks&lt;/a&gt; warn the agent before an edit. Nothing gets locked. The &lt;code&gt;mx&lt;/code&gt; command also works with Maxwell closed.</description>
+</item>
+<item>
 <title>Finished sessions close themselves</title>
 <link>https://www.runmaxwell.com/changelog/2026-12-20-auto-close</link>
 <guid>https://www.runmaxwell.com/changelog/2026-12-20-auto-close</guid>
