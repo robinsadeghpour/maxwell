@@ -65,7 +65,8 @@ Maxwell takes each group from Claude Code's own record first: what the process s
 - **Panels go where you want them.** Sessions, viewer, usage and system can sit left, right or bottom, collapse to a stripe, and remember their place on each screen, like tool windows in JetBrains IDEs.
 - **Names you can read at a glance.** A session keeps Claude's title when it says something. When it's only a slug ("acme-75"), generic ("Continue Previous Task") or the first words of the prompt ("hi, do I need to do"), Haiku names the task once, for about $0.0003. Right-click a session to rename it yourself. Your name always wins. `Maxwell titles` lists every title and where it came from.
 - **Right-click a session** to open, rename, move it to another project, bring it in from a terminal, or close it.
-- **Plugins.** Linear and Slack ship with Maxwell. Linear shows each session's ticket and status on its row and adds "ticket done" to Safe to close. Slack lists who is waiting on a reply from you; Start Session links a session to the message, and it isn't safe to close until you've replied. Anyone can write a plugin in any language ([`docs/plugins.md`](docs/plugins.md)).
+- **Coordination.** See when Claude Code and Codex are changing the same file, even across Git worktrees. Turn on [Coordination](plugins/coordination/README.md) in Settings › Plugins. The [`mx` command](https://github.com/robinsadeghpour/mx-agents) also works on its own. Run `mx who --file src/sign-in.swift` to see who's there, or install the optional edit hooks to warn the agent before an overlap. Nothing is locked.
+- **Plugins.** Linear and Slack also ship with Maxwell. Linear shows each session's ticket and status on its row and adds "ticket done" to Safe to close. Slack lists who is waiting on a reply from you; Start Session links a session to the message, and it isn't safe to close until you've replied. Anyone can write a plugin in any language ([`docs/plugins.md`](docs/plugins.md)).
 - **Search everything.** ⌘P, or Shift twice, finds a session by title, project, branch, account, last message or a file it touched.
 
 ## Safe to close means safe
@@ -153,6 +154,8 @@ Or skip Settings: the first artifact from an account shows **Sign in to claude.a
 
 Everything stays on your machine. Maxwell sends nothing anywhere, apart from the Haiku reads above, which go through your own Claude account, and what plugins you turn on send (the Linear plugin talks to Linear's API with your key, and the Slack plugin reads your DMs, mentions and threads with your token, read only; each only after you add a key).
 
+The optional Coordination hooks put file paths and peer session IDs in overlap warnings. Warnings and command output that enter a session’s context can reach its model provider.
+
 | What | Where | Undo |
 |---|---|---|
 | Hook entries for 6 events | each account's `settings.json`, backed up next to it first | `Maxwell uninstall-hooks` restores them exactly |
@@ -162,6 +165,8 @@ Everything stays on your machine. Maxwell sends nothing anywhere, apart from the
 | Event log, and the status-line rule the hook gives new sessions | `~/.local/state/maxwell/` | delete the folder |
 | Config | `~/.config/maxwell/config` | delete the file |
 | claude.ai logins, one per account | Maxwell's own WebKit storage | Settings › Accounts › Sign out |
+| Optional Coordination hooks | Claude Code’s `settings.json` or Codex’s `hooks.json` | `mx uninstall-hooks claude` or `mx uninstall-hooks codex` |
+| Local claims, decisions and messages | `~/.local/state/mx/` | turn off Coordination and its hooks, then delete the folder |
 | Your plugins | `~/.config/maxwell/plugins/` | delete the folder |
 | Plugin secrets (Linear API key, Slack token) | Keychain, "Maxwell plugin <id>" | Settings › Plugins › Remove |
 | ElevenLabs key for voice mode, if you add one | Keychain, "Maxwell voice dev.maxwell.app" | Settings › Voice › Remove |
@@ -245,7 +250,7 @@ Scripted test runs (anything with `--quit-after`) are quiet: no Dock icon, the w
 | `Sources/Bridge` | The phone app's way in: relay connection, pairing, state, commands, pushes ([docs/phone.md](docs/phone.md)) |
 | `Sources/Voice` | Voice mode: hearing you on this Mac, speaking, typing your reply into the session ([docs/voice.md](docs/voice.md)) |
 | `Sources/ClaudeCode` | What Maxwell assumes about Claude Code: cloud sessions, `claude attach` on a windowless terminal, following a transcript |
-| `plugins/` | Plugins that ship with Maxwell (Linear, Slack) and the Swift plugin SDK |
+| `plugins/` | Plugins that ship with Maxwell (Linear, Slack, Coordination) and the Swift plugin SDK |
 | `examples/plugins/` | A complete plugin in 55 lines of Python |
 | `hook/` | The hook and status-line tap, in C |
 | `scripts/` | `check-standard.py`, the engineering standard's ratchet, and its baseline |

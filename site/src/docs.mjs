@@ -12,8 +12,8 @@ export const sections = [
     pages: ["groups", "safe-to-close", "cloud", "session-names", "projects", "search"] },
   { title: "Workspace", blurb: "Panels, the viewer, artifacts, accounts and themes.",
     pages: ["panels", "viewer", "accounts", "appearance", "voice"] },
-  { title: "Plugins", blurb: "Linear and Slack ship with Maxwell. Anyone can write another.",
-    pages: ["linear", "slack", "write-a-plugin"] },
+  { title: "Plugins", blurb: "Coordination, Linear and Slack ship with Maxwell. Anyone can write another.",
+    pages: ["coordination", "linear", "slack", "write-a-plugin"] },
   { title: "Reference", blurb: "Every key, every config line, and what Maxwell touches on your Mac.",
     pages: ["keyboard-shortcuts", "configuration", "command-line", "privacy"] },
 ];
@@ -35,6 +35,7 @@ export const pages = {
 <p>Your Claude sessions keep running the whole time, because they are background sessions. <strong>Maxwell › Check for Updates…</strong> checks right away. Every release is listed in the <a href="/changelog">changelog</a>.</p>
 <h2>Homebrew</h2>
 <p>A Maxwell installed with Homebrew updates itself the same way. Its cask is marked <code>auto_updates</code>, so <code>brew upgrade</code> leaves it alone. To update through Homebrew instead, run <code>brew upgrade --greedy maxwell</code>. Every release reaches Homebrew on its own.</p>
+<p>If you installed <a href="/docs/coordination">Coordination hooks</a> using the bundled command, remove those separately with <code>mx uninstall-hooks claude</code> or <code>mx uninstall-hooks codex</code> before removing the app.</p>
 <p>Before <code>brew uninstall --cask maxwell</code>, choose <strong>Maxwell › Uninstall Hooks</strong>. <code>brew uninstall --zap</code> also deletes your config, state and caches.</p>`,
   },
 
@@ -319,6 +320,34 @@ motion = on                 <span class="c"># off: no slides or fades</span></co
 <p><strong>Settings › Appearance</strong> shows every app icon as a picture. <code>auto</code> follows the appearance.</p>`,
   },
 
+  coordination: {
+    title: "Coordination",
+    lede: "See when Claude Code and Codex are changing the same file, even on different branches in linked Git worktrees.",
+    body: `
+<h2>See who is working where</h2>
+<p>Turn on <strong>Settings › Plugins › Coordination</strong>. The panel lists overlaps first. Click a Maxwell session to open it. An overlap adds a badge to the session. It never locks the file or changes Safe to close.</p>
+<h2>Get the command</h2>
+<p>Already using <a href="https://github.com/robinsadeghpour/mx-agents">standalone mx</a>? Keep it. The panel reads the same board. Otherwise, with Maxwell in Applications and <code>~/.local/bin</code> on your PATH, link the bundled command once. It works with Maxwell closed.</p>
+<pre><code>mkdir -p ~/.local/bin
+ln -s /Applications/Maxwell.app/Contents/Resources/plugins/coordination/mx ~/.local/bin/mx</code></pre>
+<h2>Report edits automatically</h2>
+<p>Run the line for each client you want. Each command changes that account's user settings across all its projects. These hooks are separate from Maxwell's session hooks.</p>
+<pre><code>mx install-hooks claude
+mx install-hooks codex</code></pre>
+<p>In Codex, review the new commands in <code>/hooks</code>. Start fresh sessions. When one session is about to edit a file another has claimed, it gets a short warning. Claude Code's edit tools and Codex's <code>apply_patch</code> report files. For shell commands, use <code>mx claim</code>.</p>
+<h2>Ask from a session</h2>
+<pre><code>mx who --file src/sign-in.swift
+mx claim --summary "Handle passkeys" src/sign-in.swift
+mx context --relevant
+mx conflicts
+mx decisions --since 2h
+mx done</code></pre>
+<p>Outside an agent session, add <code>--id demo</code> to identify yourself. Use <code>mx ask &lt;id&gt; "Are you changing the response type?"</code> to leave a note. The other session sees it when it runs <code>mx inbox</code>. Notes never start a turn.</p>
+<h2>Privacy and removal</h2>
+<p>The local board in <code>~/.local/state/mx/</code> keeps paths, session IDs, activity times, branch names and the text you add. The hooks discard prompts, file contents and patches. Warnings include paths and session IDs in the editing agent's context and can reach its model provider. Claims expire after two quiet hours, messages after a day and decisions after 30 days.</p>
+<p>Turn off the panel in Settings. Remove the hooks separately with <code>mx uninstall-hooks claude</code> and <code>mx uninstall-hooks codex</code>. The <a href="${GH}/tree/main/plugins/coordination">command guide</a> covers multiple accounts, a standalone build and a two-session example.</p>`,
+  },
+
   linear: {
     title: "Linear",
     lede: "The Linear plugin shows which ticket each session works on, and keeps its status current.",
@@ -530,6 +559,8 @@ linear.sync = suggest</code></pre>
 <tr><td>Event log</td><td><code>~/.local/state/maxwell/events.jsonl</code></td><td>delete the folder</td></tr>
 <tr><td>Config</td><td><code>~/.config/maxwell/config</code></td><td>delete the file</td></tr>
 <tr><td>claude.ai logins</td><td>Maxwell's own WebKit storage, one per account</td><td>Settings › Accounts › Sign out</td></tr>
+<tr><td>Optional Coordination hooks</td><td>Claude Code's <code>settings.json</code> or Codex's <code>hooks.json</code></td><td><code>mx uninstall-hooks claude</code> or <code>mx uninstall-hooks codex</code></td></tr>
+<tr><td>Coordination board</td><td><code>~/.local/state/mx/</code></td><td>turn off the panel and hooks, then delete the folder</td></tr>
 <tr><td>Plugins</td><td><code>~/.config/maxwell/plugins/</code></td><td>delete the folder</td></tr>
 <tr><td>Plugin secrets</td><td>Keychain, "Maxwell plugin &lt;id&gt;"</td><td>Settings › Plugins › Remove</td></tr>
 <tr><td>ElevenLabs key, if you add one</td><td>Keychain, "Maxwell voice dev.maxwell.app"</td><td>Settings › Voice › Remove</td></tr>
@@ -541,6 +572,7 @@ linear.sync = suggest</code></pre>
 <ul>
 <li><strong>Haiku reads</strong>, through your own Claude account: the final Safe to close check for replies without a status line, and names for sessions without a readable title.</li>
 <li><strong>Cloud sessions</strong>: every 20 seconds Maxwell asks Claude Code's Sessions API for each account's cloud sessions, signed in with that account's own Claude Code login, which it reads from the Keychain item Claude Code keeps it in. The login is never stored, logged or sent anywhere else.</li>
+<li><strong>Coordination</strong> stores its board locally. Overlap warnings include paths and peer session IDs. Warnings and command output in an agent’s context can reach its model provider.</li>
 <li><strong>Linear</strong>, once you add a key: reads tickets and makes the moves you accept.</li>
 <li><strong>Slack</strong>, once you add a token: reads your DMs, mentions and threads.</li>
 <li><strong>Voice mode</strong>, once you add an ElevenLabs key: the lines Maxwell says, which hold session names and their questions, go to ElevenLabs to be spoken. What you say is turned into text on your Mac and goes nowhere.</li>

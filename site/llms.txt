@@ -26,6 +26,7 @@
 
 ## Plugins
 
+- [Coordination](https://www.runmaxwell.com/docs/coordination): See when Claude Code and Codex are changing the same file, even on different branches in linked Git worktrees.
 - [Linear](https://www.runmaxwell.com/docs/linear): The Linear plugin shows which ticket each session works on, and keeps its status current.
 - [Slack](https://www.runmaxwell.com/docs/slack): The Slack plugin lists who is waiting on a reply from you. It reads only, and never posts, reacts or drafts.
 - [Write a plugin](https://www.runmaxwell.com/docs/write-a-plugin): A plugin is a folder with a manifest and a program, in any language. It talks to Maxwell with JSON lines over stdin and stdout.
@@ -39,6 +40,7 @@
 
 ## Changelog
 
+- [See where sessions overlap](https://www.runmaxwell.com/changelog/2026-12-30-coordination) (2026-12-30, v0.1.91)
 - [Finished sessions close themselves](https://www.runmaxwell.com/changelog/2026-12-20-auto-close) (2026-12-20, v0.1.90)
 - [Closed sessions stay closed, and Safe to close fills up](https://www.runmaxwell.com/changelog/2026-12-20-closed-stays-closed) (2026-12-20, v0.1.89)
 - [Limited sessions continue on their own](https://www.runmaxwell.com/changelog/2026-12-18-auto-continue) (2026-12-18, v0.1.87 – 0.1.88)

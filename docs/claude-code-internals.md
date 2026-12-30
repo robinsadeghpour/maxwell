@@ -4,6 +4,12 @@ Maxwell reads files and output that Claude Code doesn't document or promise to k
 
 Seen in Claude Code 2.1.3xx (2.1.325 on 2026-11-15). Code: `Sources/App/ClaudeCLI.swift` and `Sources/App/Probes.swift` today, `Sources/ClaudeCode/` after step 4 of the [clean-up plan](cleanup-plan.md).
 
+## Coordination
+
+The optional [mx hooks](../plugins/coordination/README.md) use the session ID and working directory from hook JSON. Claude Code 2.1.358 accepts a PreToolUse warning as `hookSpecificOutput.additionalContext` and still completes the edit. The command sees `CLAUDE_CODE_SESSION_ID`. A Claude shell launched by Codex can inherit `CODEX_THREAD_ID` as well. Edit and Write use `tool_input.file_path`. NotebookEdit uses `notebook_path`.
+
+For Codex, the [documented hook payload](https://developers.openai.com/codex/hooks/) for `apply_patch` carries patch text in `tool_input.command`. The plugin tests replay invented patches including file moves. SessionEnd is best effort, so the board also expires old claims.
+
 ## Accounts
 
 - An account is a config folder. The default one is `~/.claude` and runs **without** `CLAUDE_CONFIG_DIR`: setting it to `~/.claude` makes Claude look for `~/.claude/.claude.json` and warn. Others run with `CLAUDE_CONFIG_DIR=<folder>`.

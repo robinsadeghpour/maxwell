@@ -1,0 +1,25 @@
+{
+  "id": "coordination",
+  "name": "Coordination",
+  "version": "0.1.0",
+  "description": "Shows which agent holds which files in each repository, and warns when two hold the same one. Stays on this Mac.",
+  "protocol": 1,
+  "icon": "icon.svg",
+  "run": [
+    "./mx",
+    "plugin"
+  ],
+  "actions": [
+    {
+      "id": "refresh",
+      "title": "Refresh Coordination",
+      "scope": "global"
+    }
+  ],
+  "panels": [
+    {
+      "id": "files",
+      "title": "Coordination"
+    }
+  ]
+}

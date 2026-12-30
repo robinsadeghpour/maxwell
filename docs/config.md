@@ -105,7 +105,8 @@ Each plugin's settings are lines named after it. Settings › Plugins writes the
 API keys go in the Keychain, never here. See [`plugins.md`](plugins.md).
 
 ```
-linear.enabled = true         # false turns a plugin off (default: on)
+coordination.enabled = true   # panel and session badges. Install edit hooks separately with mx
+linear.enabled = true         # bundled plugins start off
 linear.sync = suggest         # suggest | auto | off: ticket status moves
 linear.writes = live          # live | dry-run: dry run logs moves and comments instead of sending
 ```
