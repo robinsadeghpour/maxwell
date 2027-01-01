@@ -152,7 +152,13 @@ Or skip Settings: the first artifact from an account shows **Sign in to claude.a
 
 ## What it touches on your Mac
 
-Everything stays on your machine. Maxwell sends nothing anywhere, apart from the Haiku reads above, which go through your own Claude account, and what plugins you turn on send (the Linear plugin talks to Linear's API with your key, and the Slack plugin reads your DMs, mentions and threads with your token, read only; each only after you add a key).
+Your sessions, prompts and transcripts stay on your Mac, apart from what this list names. There are no usage analytics. What Maxwell sends:
+
+- **Haiku reads** (the last Safe to close check, and names for sessions without a readable title) and the **cloud session listing**, through your own Claude account.
+- **Crash reports**, on by default, to Sentry. Maxwell removes paths, file names, quoted text, emails and your user name first; your sessions, prompts and projects are never in one. Turn them off in Settings › General. [What a report holds](https://www.runmaxwell.com/docs/privacy#crash-reports).
+- **A check of GitHub** for a new release, every few hours.
+- **The iPhone app, only after you pair one.** Sessions travel end-to-end encrypted through a relay. Notifications and the Live Activity pass through push services readable, and by default name no session. [Phone privacy](docs/phone-privacy.md).
+- **Plugins and voice, only after you add a key.** Linear talks to Linear's API. Slack reads your DMs, mentions and threads, read only. Voice mode sends the lines Maxwell speaks, which include session names and their questions, to ElevenLabs.
 
 The optional Coordination hooks put file paths and peer session IDs in overlap warnings. Warnings and command output that enter a session’s context can reach its model provider.
 
